@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>جمع تسجيلات القراءة العربية الفصيحة</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --warning: #d97706;
+      --border: #e2e8f0;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 740px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    h1, h2 {
+      margin-top: 0;
+      font-size: 1.35rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =====================================================
+       SPEAKER CODE CARDS, COPY BUTTONS & WELCOME BACK
+       ===================================================== */
+    .welcome-card,
+    .existing-code-card,
+    .code-highlight-card {
+      background: #f0fdfa;
+      border: 1.5px solid #99f6e4;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .existing-code-card {
+      background: #f8fafc;
+      border-color: var(--border);
+    }
+
+    .existing-code-title {
+      font-weight: 700;
+      font-size: 1rem;
+      margin: 0 0 10px;
+      color: var(--text);
+    }
+
+    .existing-code-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .existing-code-row input {
+      flex: 1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      direction: ltr;
+      text-align: center;
+      font-size: 1.05rem;
+    }
+
+    .existing-code-row button {
+      width: auto;
+      white-space: nowrap;
+      padding: 10px 16px;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin: 18px 0;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .divider span {
+      padding: 0 12px;
+    }
+
+    .code-display-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .code-big {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--primary);
+      direction: ltr;
+      display: inline-block;
+    }
+
+    .code-note {
+      font-size: 0.86rem;
+      color: #0f766e;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .btn-copy {
+      background: #ffffff;
+      color: var(--primary);
+      border: 1px solid #99f6e4;
+      padding: 6px 12px;
+      font-size: 0.84rem;
+      border-radius: 8px;
+    }
+
+    .btn-copy:hover:not(:disabled) {
+      background: #ccfbf1;
+    }
+
+    .btn-copy-sm {
+      padding: 3px 8px;
+      font-size: 0.78rem;
+    }
+
+    .welcome-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .prior-count-note {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 8px 0 0;
+    }
+
+    /* =====================================================
+       SCREEN 1: CONSENT & METADATA FORM
+       ===================================================== */
+    .consent-box {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      line-height: 1.8;
+      font-size: 0.95rem;
+      margin-bottom: 16px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      margin-bottom: 18px;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 520px) {
+      .grid,
+      .welcome-actions {
+        grid-template-columns: 1fr;
+      }
+      .existing-code-row {
+        flex-direction: column;
+      }
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    select {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      width: 100%;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-record {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-record:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    .btn-stop {
+      background: #1e293b;
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #cbd5e1;
+    }
+
+    .btn-next {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-next:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-end {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      padding: 8px 16px;
+      font-size: 0.92rem;
+    }
+
+    .btn-end:hover:not(:disabled) {
+      background: #fee2e2;
+    }
+
+    .btn-retry {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+
+    /* =====================================================
+       SCREEN 2: CONTINUOUS RECORDING WORKSPACE
+       ===================================================== */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .top-info {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .top-code-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .top-code-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.92rem;
+    }
+
+    .top-code-reminder {
+      font-size: 0.74rem;
+      color: var(--primary);
+    }
+
+    .count-pill {
+      background: #f0fdfa;
+      color: #0f766e;
+      border: 1px solid #99f6e4;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .instruction-banner {
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      color: #0f766e;
+      border-radius: 10px;
+      padding: 10px 14px;
+      text-align: center;
+      font-size: 0.96rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      line-height: 1.6;
+    }
+
+    .prompt-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 18px 24px;
+      text-align: center;
+      margin-bottom: 14px;
+      min-height: 170px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .prompt-meta {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .meta-pill {
+      background: #e2e8f0;
+      color: #334155;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .held-badge {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .attempt-badge {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .prompt-text {
+      font-family: "Amiri", "Traditional Arabic", "Geeza Pro", "Noto Naskh Arabic", serif;
+      font-size: clamp(1.45rem, 4vw, 2rem);
+      line-height: 2.15;
+      font-weight: 600;
+      color: #0f172a;
+      white-space: pre-line;
+      margin-bottom: 10px;
+    }
+
+    .prompt-source {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .prompt-source a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .prompt-source a:hover {
+      text-decoration: underline;
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #f1f5f9;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+
+    .rec-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .dot.recording {
+      background: var(--danger);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* 4-button controls row (no listen button) */
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 560px) {
+      .controls {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    /* Inline Redo Technical Reason Box */
+    .redo-box {
+      margin-top: 14px;
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .redo-box-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: #92400e;
+      margin: 0 0 10px;
+    }
+
+    .redo-reasons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .reason-btn {
+      background: #ffffff;
+      color: #334155;
+      border: 1.5px solid #cbd5e1;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      border-radius: 9px;
+    }
+
+    .reason-btn.selected {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #d97706;
+    }
+
+    .redo-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Live Upload Queue Strip */
+    .upload-strip {
+      margin-top: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .upload-strip-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .upload-strip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .upload-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+    }
+
+    .upload-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .status-uploading { background: #e0f2fe; color: #0369a1; }
+    .status-done { background: #dcfce7; color: #15803d; }
+    .status-failed { background: #fee2e2; color: #b91c1c; }
+
+    /* =====================================================
+       SCREEN 3: THANK-YOU & FALLBACK ZIP EXPORT
+       ===================================================== */
+    .done-box {
+      text-align: center;
+      padding: 8px 0;
+    }
+
+    .done-subtitle {
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 12px;
+    }
+
+    .done-stats {
+      display: inline-block;
+      background: #f0fdfa;
+      color: #0f766e;
+      border: 1px solid #99f6e4;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin-bottom: 16px;
+    }
+
+    .upload-summary {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin: 14px 0;
+      text-align: right;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .summary-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 4px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    .summary-item:last-child {
+      border-bottom: none;
+    }
+
+    .done-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.9rem;
+      margin-top: 10px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- =====================================================
+         SCREEN 0: WELCOME BACK (RETURNING SPEAKER)
+         ===================================================== -->
+    <section id="screen-welcome-back" class="hidden">
+      <h1>مرحباً بعودتك، رمزك: <span id="wb-code-heading" dir="ltr"></span></h1>
+
+      <div class="welcome-card">
+        <div class="code-display-row">
+          <span class="code-big" id="wb-code-big"></span>
+          <button type="button" class="btn-copy" id="btn-copy-wb">نسخ الرمز</button>
+        </div>
+        <p class="code-note">احتفظ بهذا الرمز للمتابعة من جهاز آخر</p>
+        <p class="prior-count-note" id="wb-prior-count"></p>
+      </div>
+
+      <div class="welcome-actions">
+        <button type="button" class="btn-primary" id="btn-wb-continue">متابعة</button>
+        <button type="button" class="btn-secondary" id="btn-wb-not-me">لست أنا (رمز جديد)</button>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         SCREEN 1: CONSENT & ANONYMOUS SPEAKER METADATA
+         ===================================================== -->
+    <section id="screen-consent">
+      <h1>جمع تسجيلات القراءة العربية الفصيحة</h1>
+
+      <!-- Returning Speaker via Existing Code -->
+      <div class="existing-code-card">
+        <p class="existing-code-title">لدي رمز سابق</p>
+        <div class="existing-code-row">
+          <input
+            type="text"
+            id="existing-code-input"
+            maxlength="12"
+            placeholder="K7M4P9"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" class="btn-primary" id="btn-validate-code">تحقق ومتابعة</button>
+        </div>
+        <div class="error-msg" id="existing-code-error" style="text-align:right; margin-top:8px;"></div>
+      </div>
+
+      <div class="divider"><span>أو كمشارك جديد</span></div>
+
+      <!-- Editable Arabic Informed Consent Placeholder -->
+      <div class="consent-box" id="consent-text">
+        <!-- يمكنك تعديل نص الموافقة المستنيرة هنا -->
+        أوافق بمحض إرادتي على المشاركة في هذه الدراسة البحثية من خلال تسجيل صوتي أثناء قراءة مجموعة من النصوص العربية المشكولة. أُدرك أن مشاركتي مجهولة الهوية تماماً ولا تتطلب ذكر الاسم أو البريد الإلكتروني، وأنه يمكنني إنهاء الجلسة في أي وقت أشاء، وأن التسجيلات ستُرفع تلقائياً إلى قاعدة بيانات الدراسة وتُستخدم حصراً لأغراض البحث العلمي وتطوير تقنيات معالجة اللغة العربية.
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="agree-checkbox" />
+        <span>أوافق</span>
+      </label>
+
+      <!-- Prominent Auto-Generated 6-Char Speaker Code -->
+      <div class="code-highlight-card">
+        <div class="code-display-row">
+          <div>
+            <div style="font-size:0.84rem; color:var(--muted); margin-bottom:2px;">رمز المتحدث (تلقائي ومجهول)</div>
+            <span class="code-big" id="speaker-code-display"></span>
+            <input type="hidden" id="speaker-code" />
+          </div>
+          <button type="button" class="btn-copy" id="btn-copy-consent">نسخ</button>
+        </div>
+        <p class="code-note">احتفظ بهذا الرمز للمتابعة من جهاز آخر</p>
+      </div>
+
+      <div class="grid">
+        <label class="field">
+          <span>الفئة العمرية (اختياري)</span>
+          <select id="age-range">
+            <option value="">— اختر —</option>
+            <option value="18-24">18 - 24</option>
+            <option value="25-34">25 - 34</option>
+            <option value="35-44">35 - 44</option>
+            <option value="45-54">45 - 54</option>
+            <option value="55+">55 فأكثر</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>الجنس (اختياري)</span>
+          <select id="gender">
+            <option value="">— اختر —</option>
+            <option value="ذكر">ذكر</option>
+            <option value="أنثى">أنثى</option>
+          </select>
+        </label>
+
+        <label class="field" style="grid-column: 1 / -1;">
+          <span>اللهجة الأم (اختياري)</span>
+          <select id="dialect">
+            <option value="">— اختر —</option>
+            <option value="خليجية">خليجية</option>
+            <option value="نجدية">نجدية</option>
+            <option value="حجازية">حجازية</option>
+            <option value="شامية">شامية</option>
+            <option value="مصرية">مصرية</option>
+            <option value="مغاربية">مغاربية</option>
+            <option value="عراقية">عراقية</option>
+            <option value="يمنية">يمنية</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+        </label>
+      </div>
+
+      <button type="button" class="btn-primary" id="btn-start" disabled>بدء التسجيل</button>
+    </section>
+
+    <!-- =====================================================
+         SCREEN 2: CONTINUOUS RECORDING WORKSPACE
+         ===================================================== -->
+    <section id="screen-record" class="hidden">
+      <div class="top-bar">
+        <div class="top-info">
+          <div class="top-code-wrap">
+            <div class="top-code-row">
+              <span>الرمز: <strong id="display-code" dir="ltr"></strong></span>
+              <button type="button" class="btn-copy btn-copy-sm" id="btn-copy-top">نسخ</button>
+            </div>
+            <span class="top-code-reminder">احتفظ بهذا الرمز للمتابعة من جهاز آخر</span>
+          </div>
+          <span class="count-pill" id="recorded-count-label">تم تسجيل: 0</span>
+        </div>
+        <button type="button" class="btn-end" id="btn-end">إنهاء</button>
+      </div>
+
+      <!-- Natural Reading Instruction Banner -->
+      <div class="instruction-banner">
+        اقرأ النص بصوتك الطبيعي ولا تقلق من الأخطاء، فهي مفيدة لنا.
+      </div>
+
+      <!-- Prompt Card (Loading / Error / Content) -->
+      <div class="prompt-card">
+        <div id="prompt-loading" style="color:var(--primary); font-weight:600;">
+          جاري تحميل النص التالي...
+        </div>
+        <div id="prompt-error" class="hidden">
+          <p id="prompt-error-text" class="error-msg" style="margin-top:0; margin-bottom:12px;"></p>
+          <button type="button" class="btn-primary" id="btn-retry-fetch" style="width:auto; padding:8px 18px;">
+            إعادة المحاولة
+          </button>
+        </div>
+        <div id="prompt-content" class="hidden">
+          <div class="prompt-meta" id="prompt-meta"></div>
+          <div class="prompt-text" id="sentence-text"></div>
+          <div class="prompt-source" id="prompt-source"></div>
+        </div>
+      </div>
+
+      <!-- Live Recorder Status & Timer -->
+      <div class="status-bar">
+        <div class="rec-indicator">
+          <span class="dot" id="rec-dot"></span>
+          <span id="rec-status">جاهز للتسجيل</span>
+        </div>
+        <strong id="timer" dir="ltr">00:00</strong>
+      </div>
+
+      <!-- Controls: Record / Stop / Technical Redo / Next (NO Listen Button) -->
+      <div class="controls">
+        <button type="button" class="btn-record" id="btn-record" disabled>تسجيل</button>
+        <button type="button" class="btn-stop" id="btn-stop" disabled>إيقاف</button>
+        <button type="button" class="btn-secondary" id="btn-redo" disabled>إعادة (مشكلة تقنية)</button>
+        <button type="button" class="btn-next" id="btn-next" disabled>التالي</button>
+      </div>
+
+      <!-- Inline Technical-Problem Redo Panel -->
+      <div id="redo-panel" class="redo-box hidden">
+        <p class="redo-box-title">ما المشكلة التقنية التي حدثت؟ (ستُحفظ المحاولة السابقة ولن تُحذف)</p>
+        <div class="redo-reasons" id="redo-reasons">
+          <button type="button" class="reason-btn" data-reason="ضوضاء">ضوضاء</button>
+          <button type="button" class="reason-btn" data-reason="انقطع التسجيل">انقطع التسجيل</button>
+          <button type="button" class="reason-btn" data-reason="مشكلة في الميكروفون">مشكلة في الميكروفون</button>
+        </div>
+        <div class="redo-actions">
+          <button type="button" class="btn-primary" id="btn-redo-confirm" style="width:auto;" disabled>
+            حفظ المحاولة السابقة وإعادة التسجيل
+          </button>
+          <button type="button" class="btn-secondary" id="btn-redo-cancel">إلغاء</button>
+        </div>
+      </div>
+
+      <div class="error-msg" id="error-msg"></div>
+
+      <!-- Live Background Upload Status Strip -->
+      <div id="upload-strip" class="upload-strip hidden">
+        <div class="upload-strip-title">حالة الرفع:</div>
+        <div class="upload-strip-list" id="upload-strip-list"></div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         SCREEN 3: THANK-YOU & FALLBACK ZIP EXPORT
+         ===================================================== -->
+    <section id="screen-done" class="hidden done-box">
+      <h2 id="done-title">شكراً لمشاركتك!</h2>
+      <p class="done-subtitle" id="done-subtitle"></p>
+      <div class="done-stats" id="done-stats"></div>
+
+      <div class="code-highlight-card" style="text-align:right;">
+        <div class="code-display-row">
+          <div>
+            <div style="font-size:0.82rem; color:var(--muted);">رمز المتحدث الخاص بك</div>
+            <span class="code-big" id="done-code-big"></span>
+          </div>
+          <button type="button" class="btn-copy" id="btn-copy-done">نسخ الرمز</button>
+        </div>
+        <p class="code-note">احتفظ بهذا الرمز للمتابعة من جهاز آخر</p>
+      </div>
+
+      <div class="upload-summary" id="upload-summary"></div>
+
+      <div class="done-actions">
+        <button type="button" class="btn-primary" id="btn-download">
+          تنزيل نسخة احتياطية (ZIP)
+        </button>
+        <button type="button" class="btn-secondary" id="btn-continue-recording">
+          متابعة التسجيل
+        </button>
+        <button type="button" class="btn-end" id="btn-reset" style="width:100%; padding:12px 16px;">
+          لست أنا / رمز جديد
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. CONFIGURATION
+    // =========================================================
+    const UPLOAD_URL = "https://script.google.com/macros/s/AKfycbwf3jSnr1FbMRVCjnulWufzZSBXGP-_BGX1NWFd0C3Gqn-mnimVItX0EKSC12YHFX0/exec";
+    const PROFILE_STORAGE_KEY = "tasmee_speaker_profile_v1";
+    const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 6-char unambiguous alphabet
+
+    // =========================================================
+    // 2. APPLICATION STATE & INDEXEDDB
+    // =========================================================
+    const DB_NAME = "ArabicSpeechDB";
+    const STORE_NAME = "recordings";
+
+    let speakerProfile = null;      // { speaker_code, age, gender, dialect, consented: true }
+    let serverPriorCount = 0;       // Recordings already on server from prior sessions
+    let currentText = null;         // Currently displayed text object from server
+    let currentIsHeld = false;      // Whether current text was restored from server hold
+    let attemptNo = 1;              // Current attempt number for currentText (starts at 1)
+    let selectedRedoReason = "";    // Technical reason chosen in redo panel
+
+    let sessionAcceptedIds = new Set(); // Text IDs completed in this session (for ?exclude=)
+    let attemptOrder = [];              // Ordered list of attempt keys: `${textId}_att${attemptNo}`
+    const recordings = new Map();       // Map<attemptKey, recordWithBlob>
+    const uploadStates = new Map();     // Map<attemptKey, { status: 'uploading'|'done'|'failed', error?: string }>
+
+    let mediaRecorder = null;
+    let activeStream = null;
+    let audioChunks = [];
+    let currentBlob = null;
+    let timerInterval = null;
+    let startTime = 0;
+    let recordedDuration = 0;
+
+    const $ = (id) => document.getElementById(id);
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(STORE_NAME)) {
+            req.result.createObjectStore(STORE_NAME, { keyPath: "key" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveToIndexedDB(record) {
+      try {
+        const db = await openDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).put(record);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (err) {
+        console.warn("IndexedDB save warning:", err);
+      }
+    }
+
+    async function clearIndexedDB() {
+      try {
+        const db = await openDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (err) {
+        console.warn("IndexedDB clear warning:", err);
+      }
+    }
+
+    // =========================================================
+    // 3. UTILITIES & PROFILE STORAGE
+    // =========================================================
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function generateSpeakerCode() {
+      let code = "";
+      for (let i = 0; i < 6; i++) {
+        code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+      }
+      return code;
+    }
+
+    function loadStoredProfile() {
+      try {
+        const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.speaker_code === "string" && parsed.speaker_code.trim().length >= 4 && parsed.consented === true) {
+          return {
+            speaker_code: parsed.speaker_code.trim().toUpperCase(),
+            age: parsed.age || "",
+            gender: parsed.gender || "",
+            dialect: parsed.dialect || "",
+            consented: true
+          };
+        }
+      } catch (err) {
+        console.warn("Failed to read localStorage profile:", err);
+      }
+      return null;
+    }
+
+    function saveStoredProfile(profile) {
+      speakerProfile = {
+        speaker_code: String(profile.speaker_code || "").trim().toUpperCase(),
+        age: profile.age || "",
+        gender: profile.gender || "",
+        dialect: profile.dialect || "",
+        consented: true
+      };
+      try {
+        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(speakerProfile));
+      } catch (err) {
+        console.warn("Failed to save localStorage profile:", err);
+      }
+    }
+
+    function clearStoredProfile() {
+      speakerProfile = null;
+      try {
+        localStorage.removeItem(PROFILE_STORAGE_KEY);
+      } catch (err) {
+        console.warn("Failed to clear localStorage profile:", err);
+      }
+    }
+
+    function copyTextWithFeedback(text, btn) {
+      const original = btn.textContent;
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        btn.textContent = "تم النسخ ✓";
+      } catch (err) {
+        btn.textContent = "تعذّر النسخ";
+      }
+      document.body.removeChild(ta);
+      setTimeout(() => {
+        btn.textContent = original;
+      }, 1500);
+    }
+
+    function setFreshConsentCode() {
+      const newCode = generateSpeakerCode();
+      $("speaker-code").value = newCode;
+      $("speaker-code-display").textContent = newCode;
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(Math.floor(sec % 60)).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(String(reader.result || "").split(",")[1] || "");
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function updateRecordedCountUI() {
+      const total = serverPriorCount + sessionAcceptedIds.size;
+      $("recorded-count-label").textContent = `تم تسجيل: ${total}`;
+    }
+
+    function showScreen(screenId) {
+      $("screen-welcome-back").classList.toggle("hidden", screenId !== "screen-welcome-back");
+      $("screen-consent").classList.toggle("hidden", screenId !== "screen-consent");
+      $("screen-record").classList.toggle("hidden", screenId !== "screen-record");
+      $("screen-done").classList.toggle("hidden", screenId !== "screen-done");
+    }
+
+    function enterRecordingScreen() {
+      $("display-code").textContent = speakerProfile.speaker_code;
+      updateRecordedCountUI();
+      showScreen("screen-record");
+      fetchNextText();
+    }
+
+    async function validateSpeakerOnServer(code) {
+      if (!UPLOAD_URL || UPLOAD_URL.trim() === "" || UPLOAD_URL === "PASTE_APPS_SCRIPT_URL") {
+        throw new Error("لم يتم ضبط رابط الخادم (UPLOAD_URL) بعد.");
+      }
+      const sep = UPLOAD_URL.includes("?") ? "&" : "?";
+      const url = `${UPLOAD_URL}${sep}action=validate_speaker&speaker=${encodeURIComponent(code)}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    // =========================================================
+    // 4. INITIALIZATION, WELCOME BACK & CONSENT SCREEN
+    // =========================================================
+    function initApp() {
+      const stored = loadStoredProfile();
+      if (stored) {
+        speakerProfile = stored;
+        $("wb-code-heading").textContent = stored.speaker_code;
+        $("wb-code-big").textContent = stored.speaker_code;
+        $("wb-prior-count").textContent = "";
+        showScreen("screen-welcome-back");
+
+        validateSpeakerOnServer(stored.speaker_code)
+          .then((data) => {
+            if (data && data.ok && data.exists && typeof data.recorded_count === "number") {
+              serverPriorCount = data.recorded_count;
+              $("wb-prior-count").textContent = `عدد تسجيلاتك السابقة: ${data.recorded_count}`;
+            }
+          })
+          .catch(() => {});
+      } else {
+        setFreshConsentCode();
+        showScreen("screen-consent");
+      }
+    }
+
+    $("btn-copy-wb").addEventListener("click", () => {
+      if (speakerProfile) copyTextWithFeedback(speakerProfile.speaker_code, $("btn-copy-wb"));
+    });
+    $("btn-copy-consent").addEventListener("click", () => {
+      copyTextWithFeedback($("speaker-code").value, $("btn-copy-consent"));
+    });
+    $("btn-copy-top").addEventListener("click", () => {
+      if (speakerProfile) copyTextWithFeedback(speakerProfile.speaker_code, $("btn-copy-top"));
+    });
+    $("btn-copy-done").addEventListener("click", () => {
+      if (speakerProfile) copyTextWithFeedback(speakerProfile.speaker_code, $("btn-copy-done"));
+    });
+
+    $("btn-wb-continue").addEventListener("click", () => enterRecordingScreen());
+    $("btn-wb-not-me").addEventListener("click", async () => await resetToNewSpeaker());
+
+    $("agree-checkbox").addEventListener("change", (e) => {
+      $("btn-start").disabled = !e.target.checked;
+    });
+
+    $("btn-validate-code").addEventListener("click", async () => {
+      const inputEl = $("existing-code-input");
+      const errEl = $("existing-code-error");
+      const btn = $("btn-validate-code");
+      const rawCode = inputEl.value.trim().toUpperCase();
+
+      errEl.textContent = "";
+      if (!rawCode) {
+        errEl.textContent = "يرجى إدخال الرمز السابق أولاً.";
+        return;
+      }
+
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "جاري التحقق...";
+
+      try {
+        const data = await validateSpeakerOnServer(rawCode);
+        if (data && data.ok && data.exists) {
+          serverPriorCount = Number(data.recorded_count || 0);
+          saveStoredProfile({
+            speaker_code: rawCode,
+            age: data.age || "",
+            gender: data.gender || "",
+            dialect: data.dialect || "",
+            consented: true
+          });
+          enterRecordingScreen();
+        } else {
+          errEl.textContent = "الرمز غير موجود، تأكد من كتابته بشكل صحيح أو ابدأ كمشارك جديد";
+        }
+      } catch (err) {
+        errEl.textContent = `تعذّر التحقق من الرمز: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    });
+
+    $("btn-start").addEventListener("click", () => {
+      serverPriorCount = 0;
+      saveStoredProfile({
+        speaker_code: $("speaker-code").value,
+        age: $("age-range").value,
+        gender: $("gender").value,
+        dialect: $("dialect").value,
+        consented: true
+      });
+      enterRecordingScreen();
+    });
+
+    // =========================================================
+    // 5. SERVER-SIDE TEXT ASSIGNMENT (GET ?action=next)
+    // =========================================================
+    function setPromptView(mode, errorMsg = "") {
+      $("prompt-loading").classList.toggle("hidden", mode !== "loading");
+      $("prompt-error").classList.toggle("hidden", mode !== "error");
+      $("prompt-content").classList.toggle("hidden", mode !== "content");
+      if (mode === "error") {
+        $("prompt-error-text").textContent = errorMsg;
+      }
+    }
+
+    function renderPromptContent() {
+      if (!currentText) return;
+      const heldHtml = currentIsHeld ? `<span class="held-badge">تم استعادة النص الحالي</span>` : "";
+      const attemptHtml = attemptNo > 1
+        ? `<span class="attempt-badge">المحاولة ${attemptNo} — تم حفظ المحاولة السابقة</span>`
+        : "";
+
+      $("prompt-meta").innerHTML = `
+        <span class="meta-pill">${escapeHtml(currentText.era)}</span>
+        <span class="meta-pill">${escapeHtml(currentText.genre)}</span>
+        <span>${escapeHtml(currentText.author)}</span>
+        ${heldHtml}
+        ${attemptHtml}
+      `;
+      $("sentence-text").textContent = currentText.text || "";
+
+      if (currentText.source_url) {
+        $("prompt-source").innerHTML =
+          `المصدر: <a href="${escapeHtml(currentText.source_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(currentText.source || currentText.source_url)} ↗</a>`;
+      } else if (currentText.source) {
+        $("prompt-source").textContent = `المصدر: ${currentText.source}`;
+      } else {
+        $("prompt-source").textContent = "";
+      }
+    }
+
+    async function fetchNextText() {
+      stopActiveMedia();
+      closeRedoPanel();
+      currentText = null;
+      currentIsHeld = false;
+      attemptNo = 1;
+      resetRecordingUI(false);
+      setPromptView("loading");
+
+      try {
+        if (!UPLOAD_URL || UPLOAD_URL.trim() === "" || UPLOAD_URL === "PASTE_APPS_SCRIPT_URL") {
+          throw new Error("لم يتم ضبط رابط الخادم (UPLOAD_URL) بعد.");
+        }
+
+        const speakerCode = speakerProfile.speaker_code;
+        const excludeList = Array.from(sessionAcceptedIds).join(",");
+        const sep = UPLOAD_URL.includes("?") ? "&" : "?";
+        const url = `${UPLOAD_URL}${sep}action=next&speaker=${encodeURIComponent(speakerCode)}&exclude=${encodeURIComponent(excludeList)}`;
+
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!data || !data.ok) {
+          throw new Error(data?.error || data?.message || "استجابة غير صالحة من الخادم.");
+        }
+
+        if (data.done === true || !data.text) {
+          showDoneScreen("all_done");
+          return;
+        }
+
+        currentText = data.text;
+        currentIsHeld = Boolean(data.held || data.restored_hold);
+        attemptNo = 1;
+        renderPromptContent();
+        setPromptView("content");
+        resetRecordingUI(true);
+      } catch (err) {
+        setPromptView("error", `تعذّر جلب النص التالي من الخادم: ${err.message}`);
+      }
+    }
+
+    $("btn-retry-fetch").addEventListener("click", fetchNextText);
+
+    // =========================================================
+    // 6. MONO MEDIA RECORDER (NO PLAYBACK) & TECHNICAL REDO
+    // =========================================================
+    function stopActiveMedia() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        try {
+          mediaRecorder.onstop = null;
+          mediaRecorder.stop();
+        } catch (err) {}
+      }
+      if (activeStream) {
+        activeStream.getTracks().forEach((t) => t.stop());
+        activeStream = null;
+      }
+    }
+
+    function resetRecordingUI(canRecord, customStatus = "") {
+      currentBlob = null;
+      recordedDuration = 0;
+      $("timer").textContent = "00:00";
+      $("rec-status").textContent = customStatus || (canRecord ? "جاهز للتسجيل" : "في انتظار النص...");
+      $("rec-dot").classList.remove("recording");
+      $("error-msg").textContent = "";
+      $("btn-record").disabled = !canRecord;
+      $("btn-stop").disabled = true;
+      $("btn-redo").disabled = true;
+      $("btn-next").disabled = true;
+    }
+
+    function closeRedoPanel() {
+      selectedRedoReason = "";
+      $("redo-panel").classList.add("hidden");
+      $("btn-redo-confirm").disabled = true;
+      document.querySelectorAll("#redo-reasons .reason-btn").forEach((b) => b.classList.remove("selected"));
+    }
+
+    $("btn-record").addEventListener("click", async () => {
+      $("error-msg").textContent = "";
+      closeRedoPanel();
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
+        });
+
+        const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+          ? "audio/webm;codecs=opus"
+          : "audio/webm";
+
+        mediaRecorder = new MediaRecorder(activeStream, { mimeType });
+        audioChunks = [];
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          if (activeStream) {
+            activeStream.getTracks().forEach((t) => t.stop());
+            activeStream = null;
+          }
+          currentBlob = new Blob(audioChunks, { type: "audio/webm" });
+          $("rec-dot").classList.remove("recording");
+          $("rec-status").textContent = "تم التسجيل — اضغط «التالي» للمتابعة، أو «إعادة» عند وجود مشكلة تقنية فقط";
+          $("btn-stop").disabled = true;
+          $("btn-redo").disabled = false;
+          $("btn-next").disabled = false;
+        };
+
+        mediaRecorder.start();
+        startTime = Date.now();
+        $("rec-dot").classList.add("recording");
+        $("rec-status").textContent = "جاري التسجيل...";
+        $("btn-record").disabled = true;
+        $("btn-stop").disabled = false;
+        $("btn-redo").disabled = true;
+        $("btn-next").disabled = true;
+
+        timerInterval = setInterval(() => {
+          recordedDuration = (Date.now() - startTime) / 1000;
+          $("timer").textContent = formatTime(recordedDuration);
+        }, 200);
+      } catch (err) {
+        $("error-msg").textContent = "تعذّر الوصول إلى الميكروفون. يرجى السماح بالوصول ثم المحاولة مجدداً.";
+      }
+    });
+
+    $("btn-stop").addEventListener("click", () => {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        recordedDuration = Number(((Date.now() - startTime) / 1000).toFixed(2));
+        $("timer").textContent = formatTime(recordedDuration);
+        mediaRecorder.stop();
+      }
+    });
+
+    // Technical-Problem Redo Flow
+    $("btn-redo").addEventListener("click", () => {
+      if (!currentBlob || !currentText) return;
+      selectedRedoReason = "";
+      $("btn-redo-confirm").disabled = true;
+      document.querySelectorAll("#redo-reasons .reason-btn").forEach((b) => b.classList.remove("selected"));
+      $("redo-panel").classList.remove("hidden");
+    });
+
+    document.querySelectorAll("#redo-reasons .reason-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedRedoReason = btn.dataset.reason || "";
+        document.querySelectorAll("#redo-reasons .reason-btn").forEach((b) => {
+          b.classList.toggle("selected", b === btn);
+        });
+        $("btn-redo-confirm").disabled = !selectedRedoReason;
+      });
+    });
+
+    $("btn-redo-cancel").addEventListener("click", closeRedoPanel);
+
+    $("btn-redo-confirm").addEventListener("click", async () => {
+      if (!currentBlob || !currentText || !selectedRedoReason) return;
+      const reason = selectedRedoReason;
+      closeRedoPanel();
+
+      // Save & upload the just-recorded attempt (never overwrite or delete it)
+      await saveAndQueueCurrentAttempt(reason);
+
+      // Increment attemptNo and reset recorder UI for the new attempt on the SAME text
+      attemptNo++;
+      renderPromptContent();
+      resetRecordingUI(true, `المحاولة ${attemptNo} — تم حفظ المحاولة السابقة`);
+    });
+
+    // =========================================================
+    // 7. SAVE ATTEMPT, BACKGROUND UPLOAD & STATUS UI
+    // =========================================================
+    function formatAttemptLabel(rec) {
+      const reasonPart = rec.redo_reason ? ` (${rec.redo_reason})` : "";
+      return `${rec.text_id} — محاولة ${rec.attempt_no}${reasonPart}`;
+    }
+
+    async function saveAndQueueCurrentAttempt(redoReason) {
+      if (!currentBlob || !currentText || !speakerProfile) return false;
+
+      const textId = currentText.id;
+      const speakerCode = speakerProfile.speaker_code;
+      const attemptKey = `${textId}_att${attemptNo}`;
+      const dbKey = `${speakerCode}_${textId}_att${attemptNo}`;
+
+      const record = {
+        key: dbKey,
+        attempt_key: attemptKey,
+        speaker_code: speakerCode,
+        text_id: textId,
+        era: currentText.era || "",
+        genre: currentText.genre || "",
+        attempt_no: attemptNo,
+        redo_reason: redoReason || "",
+        duration: recordedDuration,
+        timestamp: new Date().toISOString(),
+        age: speakerProfile.age || "",
+        gender: speakerProfile.gender || "",
+        dialect: speakerProfile.dialect || "",
+        blob: currentBlob
+      };
+
+      recordings.set(attemptKey, record);
+      attemptOrder.push(attemptKey);
+      await saveToIndexedDB(record);
+
+      // Start non-blocking background upload
+      uploadAttempt(record);
+      return true;
+    }
+
+    async function uploadAttempt(record) {
+      const attemptKey = record.attempt_key;
+      uploadStates.set(attemptKey, { status: "uploading" });
+      renderUploadQueueStrip();
+      if (!$("screen-done").classList.contains("hidden")) renderSummaryList();
+
+      try {
+        if (!UPLOAD_URL || UPLOAD_URL.trim() === "" || UPLOAD_URL === "PASTE_APPS_SCRIPT_URL") {
+          throw new Error("لم يتم ضبط رابط UPLOAD_URL");
+        }
+
+        const audio_b64 = await blobToBase64(record.blob);
+        const payload = {
+          speaker_code: record.speaker_code,
+          text_id: record.text_id,
+          era: record.era,
+          genre: record.genre,
+          duration: record.duration,
+          timestamp: record.timestamp,
+          age: record.age,
+          gender: record.gender,
+          dialect: record.dialect,
+          attempt_no: record.attempt_no,
+          redo_reason: record.redo_reason,
+          mime: record.blob.type || "audio/webm",
+          audio_b64
+        };
+
+        const response = await fetch(UPLOAD_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        if (!response.ok || !result.ok) {
+          throw new Error(result?.error || result?.message || "خطأ في الخادم");
+        }
+
+        uploadStates.set(attemptKey, { status: "done" });
+      } catch (err) {
+        uploadStates.set(attemptKey, { status: "failed", error: err.message });
+      }
+
+      renderUploadQueueStrip();
+      if (!$("screen-done").classList.contains("hidden")) renderSummaryList();
+    }
+
+    window.retryUpload = function(attemptKey) {
+      const rec = recordings.get(attemptKey);
+      if (rec) uploadAttempt(rec);
+    };
+
+    function renderUploadQueueStrip() {
+      const strip = $("upload-strip");
+      const list = $("upload-strip-list");
+      if (attemptOrder.length === 0) {
+        strip.classList.add("hidden");
+        return;
+      }
+
+      strip.classList.remove("hidden");
+      list.innerHTML = "";
+      // Show recent attempts (latest first)
+      const recentKeys = [...attemptOrder].reverse().slice(0, 8);
+      recentKeys.forEach((key) => {
+        const rec = recordings.get(key);
+        const state = uploadStates.get(key) || { status: "uploading" };
+        if (!rec) return;
+
+        let badgeHtml = "";
+        if (state.status === "uploading") {
+          badgeHtml = `<span class="upload-badge status-uploading">جاري الرفع</span>`;
+        } else if (state.status === "done") {
+          badgeHtml = `<span class="upload-badge status-done">تم ✓</span>`;
+        } else {
+          badgeHtml = `
+            <span class="upload-badge status-failed">فشل</span>
+            <button type="button" class="btn-retry" onclick="retryUpload('${escapeHtml(key)}')">إعادة</button>
+          `;
+        }
+
+        const chip = document.createElement("span");
+        chip.className = "upload-chip";
+        chip.innerHTML = `<span>${escapeHtml(formatAttemptLabel(rec))}</span>${badgeHtml}`;
+        list.appendChild(chip);
+      });
+    }
+
+    $("btn-next").addEventListener("click", async () => {
+      if (!currentBlob || !currentText) return;
+      closeRedoPanel();
+      const textId = currentText.id;
+      await saveAndQueueCurrentAttempt("");
+      sessionAcceptedIds.add(textId);
+      updateRecordedCountUI();
+      fetchNextText();
+    });
+
+    $("btn-end").addEventListener("click", async () => {
+      closeRedoPanel();
+      // If a fresh recording is unsaved on the current prompt, save & upload it before ending
+      if (currentBlob && currentText) {
+        const textId = currentText.id;
+        await saveAndQueueCurrentAttempt("");
+        sessionAcceptedIds.add(textId);
+        updateRecordedCountUI();
+      }
+      showDoneScreen("manual");
+    });
+
+    // =========================================================
+    // 8. SCREEN 3: THANK-YOU, SUMMARY & FALLBACK ZIP
+    // =========================================================
+    function renderSummaryList() {
+      const container = $("upload-summary");
+      if (attemptOrder.length === 0) {
+        container.innerHTML = `<div style="color:var(--muted); text-align:center; padding:8px;">لم يتم تسجيل أي مقاطع في هذه الجلسة.</div>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      attemptOrder.forEach((key, idx) => {
+        const rec = recordings.get(key);
+        const state = uploadStates.get(key) || { status: "uploading" };
+        if (!rec) return;
+
+        let statusHtml = "";
+        if (state.status === "uploading") {
+          statusHtml = `<span class="upload-badge status-uploading">جاري الرفع...</span>`;
+        } else if (state.status === "done") {
+          statusHtml = `<span class="upload-badge status-done">تم ✓</span>`;
+        } else {
+          statusHtml = `
+            <span class="upload-badge status-failed">فشل</span>
+            <button type="button" class="btn-retry" onclick="retryUpload('${escapeHtml(key)}')">إعادة</button>
+          `;
+        }
+
+        const row = document.createElement("div");
+        row.className = "summary-item";
+        row.innerHTML = `
+          <span><strong>${idx + 1}.</strong> ${escapeHtml(formatAttemptLabel(rec))} <span style="color:var(--muted);">(${escapeHtml(rec.era)} — ${escapeHtml(rec.genre)})</span></span>
+          <span style="display:flex; align-items:center; gap:6px;">${statusHtml}</span>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function showDoneScreen(reason) {
+      stopActiveMedia();
+      closeRedoPanel();
+      showScreen("screen-done");
+
+      const sessionTexts = sessionAcceptedIds.size;
+      const cumulativeTotal = serverPriorCount + sessionTexts;
+
+      if (reason === "all_done") {
+        $("done-title").textContent = "أحسنت! اكتملت جميع النصوص المتاحة";
+        $("done-subtitle").textContent =
+          "لقد أتممت قراءة جميع النصوص المتاحة لك في قاعدة البيانات. شكراً جزيلاً لمساهمتك القيّمة في إثراء البحث العلمي العربي.";
+        $("btn-continue-recording").classList.add("hidden");
+      } else {
+        $("done-title").textContent = "شكراً لمشاركتك!";
+        $("done-subtitle").textContent =
+          "تم إنهاء الجلسة بنجاح. يتم إرسال جميع محاولاتك تلقائياً إلى السحابة مع حفظ نسخة احتياطية محلياً.";
+        $("btn-continue-recording").classList.remove("hidden");
+      }
+
+      $("done-code-big").textContent = speakerProfile ? speakerProfile.speaker_code : "";
+      $("done-stats").textContent = `إجمالي النصوص المسجّلة: ${cumulativeTotal} (محاولات هذه الجلسة: ${attemptOrder.length})`;
+      $("btn-download").disabled = attemptOrder.length === 0;
+      renderSummaryList();
+    }
+
+    $("btn-download").addEventListener("click", async () => {
+      if (typeof JSZip === "undefined" || attemptOrder.length === 0 || !speakerProfile) return;
+
+      const btn = $("btn-download");
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "جاري تجهيز الملف المضغوط...";
+
+      try {
+        const zip = new JSZip();
+        const speakerCode = speakerProfile.speaker_code;
+        const csvRows = [
+          ["speaker_code", "text_id", "era", "genre", "attempt_no", "redo_reason", "duration", "timestamp", "age", "gender", "dialect"].join(",")
+        ];
+
+        for (const key of attemptOrder) {
+          const rec = recordings.get(key);
+          if (!rec) continue;
+          zip.file(`${speakerCode}_${rec.text_id}_att${rec.attempt_no}.webm`, rec.blob);
+          const safeReason = `"${String(rec.redo_reason || "").replace(/"/g, '""')}"`;
+          csvRows.push([
+            rec.speaker_code,
+            rec.text_id,
+            rec.era,
+            rec.genre,
+            rec.attempt_no,
+            safeReason,
+            rec.duration,
+            rec.timestamp,
+            rec.age,
+            rec.gender,
+            rec.dialect
+          ].join(","));
+        }
+
+        zip.file("metadata.csv", "\uFEFF" + csvRows.join("\n"));
+        const content = await zip.generateAsync({ type: "blob" });
+
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(content);
+        a.download = `${speakerCode}_recordings.zip`;
+        a.click();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    });
+
+    async function resetToNewSpeaker() {
+      stopActiveMedia();
+      closeRedoPanel();
+      clearStoredProfile();
+      await clearIndexedDB();
+
+      serverPriorCount = 0;
+      currentText = null;
+      currentIsHeld = false;
+      attemptNo = 1;
+      sessionAcceptedIds.clear();
+      attemptOrder = [];
+      recordings.clear();
+      uploadStates.clear();
+      resetRecordingUI(false);
+      updateRecordedCountUI();
+      renderUploadQueueStrip();
+
+      $("existing-code-input").value = "";
+      $("existing-code-error").textContent = "";
+      $("agree-checkbox").checked = false;
+      $("btn-start").disabled = true;
+      $("age-range").value = "";
+      $("gender").value = "";
+      $("dialect").value = "";
+      setFreshConsentCode();
+      showScreen("screen-consent");
+    }
+
+    $("btn-continue-recording").addEventListener("click", () => enterRecordingScreen());
+    $("btn-reset").addEventListener("click", async () => await resetToNewSpeaker());
+
+    // Boot application
+    initApp();
+  </script>
+</body>
+</html>
