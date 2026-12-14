@@ -818,9 +818,8 @@
           </button>
         </div>
         <div id="prompt-content" class="hidden">
-          <div class="prompt-meta" id="prompt-meta"></div>
+          <div class="prompt-meta hidden" id="prompt-meta"></div>
           <div class="prompt-text" id="sentence-text"></div>
-          <div class="prompt-source" id="prompt-source"></div>
         </div>
       </div>
 
@@ -921,6 +920,7 @@
     let currentIsHeld = false;      // Whether current text was restored from server hold
     let attemptNo = 1;              // Current attempt number for currentText (starts at 1)
     let selectedRedoReason = "";    // Technical reason chosen in redo panel
+    let prefetchedNext = null;      // { forTextId, promise, data, failed }
 
     let sessionAcceptedIds = new Set(); // Text IDs completed in this session (for ?exclude=)
     let attemptOrder = [];              // Ordered list of attempt keys: `${textId}_att${attemptNo}`
@@ -1229,23 +1229,60 @@
         ? `<span class="attempt-badge">المحاولة ${attemptNo} — تم حفظ المحاولة السابقة</span>`
         : "";
 
-      $("prompt-meta").innerHTML = `
-        <span class="meta-pill">${escapeHtml(currentText.era)}</span>
-        <span class="meta-pill">${escapeHtml(currentText.genre)}</span>
-        <span>${escapeHtml(currentText.author)}</span>
-        ${heldHtml}
-        ${attemptHtml}
-      `;
+      const badgesHtml = `${heldHtml}${attemptHtml}`.trim();
+      $("prompt-meta").innerHTML = badgesHtml;
+      $("prompt-meta").classList.toggle("hidden", !badgesHtml);
       $("sentence-text").textContent = currentText.text || "";
+    }
 
-      if (currentText.source_url) {
-        $("prompt-source").innerHTML =
-          `المصدر: <a href="${escapeHtml(currentText.source_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(currentText.source || currentText.source_url)} ↗</a>`;
-      } else if (currentText.source) {
-        $("prompt-source").textContent = `المصدر: ${currentText.source}`;
-      } else {
-        $("prompt-source").textContent = "";
+    function applyNextTextData(data) {
+      if (!data || !data.ok) {
+        throw new Error(data?.error || data?.message || "استجابة غير صالحة من الخادم.");
       }
+
+      if (data.done === true || !data.text) {
+        showDoneScreen("all_done");
+        return;
+      }
+
+      currentText = data.text;
+      currentIsHeld = Boolean(data.held || data.restored_hold);
+      attemptNo = 1;
+      prefetchedNext = null;
+      renderPromptContent();
+      setPromptView("content");
+      resetRecordingUI(true);
+    }
+
+    function startPrefetchNext() {
+      if (!currentText || !speakerProfile) return;
+      if (prefetchedNext && prefetchedNext.forTextId === currentText.id) return;
+      if (!UPLOAD_URL || UPLOAD_URL.trim() === "" || UPLOAD_URL === "PASTE_APPS_SCRIPT_URL") return;
+
+      const forTextId = currentText.id;
+      const speakerCode = speakerProfile.speaker_code;
+      const excludeSet = new Set(sessionAcceptedIds);
+      excludeSet.add(forTextId);
+      const excludeList = Array.from(excludeSet).join(",");
+      const sep = UPLOAD_URL.includes("?") ? "&" : "?";
+      const url = `${UPLOAD_URL}${sep}action=next&speaker=${encodeURIComponent(speakerCode)}&exclude=${encodeURIComponent(excludeList)}&prefetch=1`;
+
+      const entry = { forTextId, data: null, failed: false, promise: null };
+      entry.promise = fetch(url)
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        })
+        .then((data) => {
+          entry.data = data;
+          return data;
+        })
+        .catch(() => {
+          entry.failed = true;
+          return null;
+        });
+
+      prefetchedNext = entry;
     }
 
     async function fetchNextText() {
@@ -1254,6 +1291,7 @@
       currentText = null;
       currentIsHeld = false;
       attemptNo = 1;
+      prefetchedNext = null;
       resetRecordingUI(false);
       setPromptView("loading");
 
@@ -1273,21 +1311,7 @@
         }
 
         const data = await response.json();
-        if (!data || !data.ok) {
-          throw new Error(data?.error || data?.message || "استجابة غير صالحة من الخادم.");
-        }
-
-        if (data.done === true || !data.text) {
-          showDoneScreen("all_done");
-          return;
-        }
-
-        currentText = data.text;
-        currentIsHeld = Boolean(data.held || data.restored_hold);
-        attemptNo = 1;
-        renderPromptContent();
-        setPromptView("content");
-        resetRecordingUI(true);
+        applyNextTextData(data);
       } catch (err) {
         setPromptView("error", `تعذّر جلب النص التالي من الخادم: ${err.message}`);
       }
@@ -1369,6 +1393,7 @@
 
         mediaRecorder.start();
         startTime = Date.now();
+        startPrefetchNext();
         $("rec-dot").classList.add("recording");
         $("rec-status").textContent = "جاري التسجيل...";
         $("btn-record").disabled = true;
@@ -1453,6 +1478,10 @@
         text_id: textId,
         era: currentText.era || "",
         genre: currentText.genre || "",
+        author: currentText.author || "",
+        source: currentText.source || "",
+        source_url: currentText.source_url || "",
+        text: currentText.text || "",
         attempt_no: attemptNo,
         redo_reason: redoReason || "",
         duration: recordedDuration,
@@ -1489,6 +1518,7 @@
           text_id: record.text_id,
           era: record.era,
           genre: record.genre,
+          text: record.text,
           duration: record.duration,
           timestamp: record.timestamp,
           age: record.age,
@@ -1565,9 +1595,32 @@
       if (!currentBlob || !currentText) return;
       closeRedoPanel();
       const textId = currentText.id;
+      const pendingPrefetch = (prefetchedNext && prefetchedNext.forTextId === textId) ? prefetchedNext : null;
+
       await saveAndQueueCurrentAttempt("");
       sessionAcceptedIds.add(textId);
       updateRecordedCountUI();
+
+      // Use prefetched next text immediately if ready (or await if still in-flight)
+      if (pendingPrefetch && !pendingPrefetch.failed) {
+        try {
+          let nextData = pendingPrefetch.data;
+          if (!nextData && pendingPrefetch.promise) {
+            stopActiveMedia();
+            resetRecordingUI(false);
+            setPromptView("loading");
+            nextData = await pendingPrefetch.promise;
+          }
+          if (nextData && nextData.ok && (nextData.done === true || (nextData.text && nextData.text.id !== textId))) {
+            stopActiveMedia();
+            applyNextTextData(nextData);
+            return;
+          }
+        } catch (err) {
+          // Fall through to standard fetchNextText()
+        }
+      }
+
       fetchNextText();
     });
 
@@ -1614,7 +1667,7 @@
         const row = document.createElement("div");
         row.className = "summary-item";
         row.innerHTML = `
-          <span><strong>${idx + 1}.</strong> ${escapeHtml(formatAttemptLabel(rec))} <span style="color:var(--muted);">(${escapeHtml(rec.era)} — ${escapeHtml(rec.genre)})</span></span>
+          <span><strong>${idx + 1}.</strong> ${escapeHtml(formatAttemptLabel(rec))}</span>
           <span style="display:flex; align-items:center; gap:6px;">${statusHtml}</span>
         `;
         container.appendChild(row);
@@ -1659,21 +1712,25 @@
         const zip = new JSZip();
         const speakerCode = speakerProfile.speaker_code;
         const csvRows = [
-          ["speaker_code", "text_id", "era", "genre", "attempt_no", "redo_reason", "duration", "timestamp", "age", "gender", "dialect"].join(",")
+          ["speaker_code", "text_id", "attempt_no", "redo_reason", "era", "genre", "author", "source", "source_url", "text", "duration", "timestamp", "age", "gender", "dialect"].join(",")
         ];
 
         for (const key of attemptOrder) {
           const rec = recordings.get(key);
           if (!rec) continue;
           zip.file(`${speakerCode}_${rec.text_id}_att${rec.attempt_no}.webm`, rec.blob);
-          const safeReason = `"${String(rec.redo_reason || "").replace(/"/g, '""')}"`;
+          const csvCell = (val) => `"${String(val || "").replace(/\r?\n/g, " / ").replace(/"/g, '""')}"`;
           csvRows.push([
             rec.speaker_code,
             rec.text_id,
-            rec.era,
-            rec.genre,
             rec.attempt_no,
-            safeReason,
+            csvCell(rec.redo_reason),
+            csvCell(rec.era),
+            csvCell(rec.genre),
+            csvCell(rec.author),
+            csvCell(rec.source),
+            csvCell(rec.source_url),
+            csvCell(rec.text),
             rec.duration,
             rec.timestamp,
             rec.age,
@@ -1705,6 +1762,7 @@
       currentText = null;
       currentIsHeld = false;
       attemptNo = 1;
+      prefetchedNext = null;
       sessionAcceptedIds.clear();
       attemptOrder = [];
       recordings.clear();
