@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>أداة المراجعة اللغوية للتسجيلات العربية</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --primary-soft: #f0fdfa;
+      --primary-border: #99f6e4;
+      --blue-bg: #eff6ff;
+      --blue-border: #93c5fd;
+      --blue-text: #1d4ed8;
+      --green-bg: #f0fdf4;
+      --green-border: #86efac;
+      --green-text: #15803d;
+      --amber-bg: #fffbeb;
+      --amber-border: #fcd34d;
+      --amber-text: #b45309;
+      --red-bg: #fef2f2;
+      --red-border: #fca5a5;
+      --red-text: #b91c1c;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --font-ui: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      --font-ar: "Amiri", "Traditional Arabic", "Geeza Pro", "Noto Naskh Arabic", serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+
+    .app { max-width: 920px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    h1, h2 { margin: 0 0 10px; }
+    h1 { font-size: 1.35rem; }
+    h2 { font-size: 1.02rem; color: #1e293b; }
+
+    button {
+      font-family: var(--font-ui);
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface-alt); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: #e2e8f0; }
+    .btn-outline { background: #fff; color: var(--primary); border-color: var(--primary-border); }
+    .btn-outline:hover:not(:disabled) { background: var(--primary-soft); }
+    .btn-danger { background: var(--red-bg); color: var(--red-text); border-color: var(--red-border); }
+    .btn-link {
+      background: transparent; color: var(--primary); padding: 6px;
+      font-size: 0.9rem; text-decoration: underline; width: 100%; margin-top: 8px;
+    }
+    .btn-sm { padding: 6px 11px; font-size: 0.82rem; }
+
+    input[type="text"], input[type="number"], select, textarea {
+      font-family: var(--font-ui);
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.94rem;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { resize: vertical; line-height: 1.8; }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 580px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .notice {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      margin-top: 10px;
+      border: 1px solid transparent;
+    }
+    .notice-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
+    .notice-red { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
+    .notice-teal { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary); }
+
+    /* Auth Screens */
+    .auth-wrap { max-width: 490px; margin: 28px auto; }
+    .code-input {
+      direction: ltr; text-align: center; font-family: ui-monospace, Menlo, monospace;
+      font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; font-size: 1.05rem !important;
+    }
+    .checkbox-row { display: flex; align-items: flex-start; gap: 8px; font-size: 0.9rem; margin: 12px 0; cursor: pointer; }
+    .checkbox-row input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--primary); }
+    .success-box {
+      background: var(--primary-soft);
+      border: 1.5px solid var(--primary-border);
+      border-radius: 10px;
+      padding: 18px 14px;
+      text-align: center;
+      line-height: 1.9;
+    }
+    .code-highlight {
+      display: inline-block;
+      background: #fff;
+      border: 1px solid var(--primary-border);
+      color: var(--primary);
+      font-family: ui-monospace, Menlo, monospace;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 8px;
+      letter-spacing: 0.08em;
+      direction: ltr;
+    }
+
+    /* Layout Helpers */
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .flex-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+      background: var(--surface-alt); border: 1px solid var(--border-soft); color: #334155;
+    }
+    .pill-teal { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary); }
+    .pill-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
+    .pill-blue { background: var(--blue-bg); border-color: var(--blue-border); color: var(--blue-text); }
+    .pill-red { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
+    .pill-green { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+
+    /* Sticky Audio Player */
+    .audio-card {
+      position: sticky; top: 8px; z-index: 30;
+      border-color: var(--border);
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(6px);
+    }
+    .audio-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .speed-group { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+    .speed-btn { border: none; border-radius: 0; padding: 7px 10px; font-size: 0.82rem; background: var(--surface-alt); color: var(--muted); }
+    .speed-btn.active { background: var(--primary); color: #fff; }
+    .scrubber-wrap { flex: 1; min-width: 180px; display: flex; align-items: center; gap: 8px; }
+    .scrubber { flex: 1; accent-color: var(--primary); cursor: pointer; }
+    .time-txt { font-family: ui-monospace, Menlo, monospace; font-size: 0.82rem; font-weight: 700; direction: ltr; white-space: nowrap; }
+    .shortcut-bar { margin-top: 7px; font-size: 0.78rem; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+
+    /* Reference Text */
+    .meta-line { font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .ref-box {
+      background: #fafaf8;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 18px 14px;
+      font-family: var(--font-ar);
+    }
+    .ref-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 4px; margin-bottom: 12px; }
+    .ref-line:last-child { margin-bottom: 0; }
+
+    .word-btn {
+      font-family: var(--font-ar);
+      font-size: clamp(1.5rem, 3.3vw, 1.95rem);
+      line-height: 2.15;
+      padding: 0 10px;
+      border-radius: 9px;
+      background: #fff;
+      border: 1.5px solid transparent;
+      color: var(--text);
+      position: relative;
+    }
+    .word-btn:hover { background: var(--primary-soft); border-color: var(--primary-border); }
+    .word-btn.selected { background: var(--primary-soft); border-color: var(--primary); box-shadow: 0 0 0 2px rgba(15,118,110,0.2); }
+    .word-btn.has-word-err { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
+    .word-btn.has-omit-err { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); text-decoration: line-through; }
+    .word-btn.has-letter-err { border-bottom: 3px solid var(--primary); }
+    .letter-badge {
+      position: absolute; top: -6px; left: -5px;
+      font-family: var(--font-ui); font-size: 0.68rem; font-weight: 800;
+      background: var(--blue-text); color: #fff;
+      min-width: 17px; height: 17px; line-height: 17px; border-radius: 999px;
+      text-align: center; padding: 0 4px;
+    }
+
+    .gap-btn {
+      width: 24px; height: 24px; padding: 0; border-radius: 999px; font-size: 0.9rem;
+      background: transparent; color: #94a3b8; border: 1px dashed #cbd5e1; opacity: 0.65;
+    }
+    .gap-btn:hover, .gap-btn.selected { opacity: 1; background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+    .ins-chip {
+      font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border);
+    }
+
+    /* Inline Annotation Panel */
+    .inline-panel {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--primary);
+      background: #ffffff;
+    }
+    .tab-row { display: flex; gap: 6px; margin-bottom: 12px; border-bottom: 1px solid var(--border-soft); padding-bottom: 10px; }
+    .tab-btn { flex: 1; background: var(--surface-alt); color: var(--muted); border-color: var(--border-soft); }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .choice-btn { background: var(--surface-alt); color: var(--text); border-color: var(--border); padding: 7px 12px; font-size: 0.85rem; }
+    .choice-btn.active-teal { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+    .choice-btn.active-amber { background: var(--amber-bg); color: var(--amber-text); border-color: var(--amber-text); }
+    .choice-btn.active-red { background: var(--red-bg); color: var(--red-text); border-color: var(--red-text); }
+
+    /* Letter Tiles */
+    .letter-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .letter-tile {
+      font-family: var(--font-ar);
+      font-size: 1.75rem;
+      line-height: 1.5;
+      min-width: 52px;
+      padding: 6px 10px 4px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      flex-direction: column;
+      gap: 0;
+      position: relative;
+    }
+    .letter-tile:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .letter-tile.selected { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 2px rgba(15,118,110,0.2); }
+    .letter-idx { font-family: var(--font-ui); font-size: 0.68rem; color: var(--muted); font-weight: 700; line-height: 1; }
+    .letter-dot {
+      position: absolute; top: 4px; left: 5px; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--red-text);
+    }
+
+    .chip-sm {
+      padding: 4px 10px; font-size: 0.88rem; border-radius: 8px;
+      background: var(--surface-alt); border: 1px solid var(--border); color: var(--text);
+    }
+    .chip-sm.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+
+    /* Timestamp Row */
+    .ts-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin: 10px 0; padding: 8px 10px;
+      background: var(--surface-alt); border-radius: var(--radius-sm);
+      border: 1px solid var(--border-soft); font-size: 0.84rem;
+    }
+
+    /* Errors List */
+    .err-item {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm);
+      background: var(--surface-alt); margin-bottom: 6px; font-size: 0.86rem;
+    }
+    .ts-jump {
+      font-family: ui-monospace, Menlo, monospace; direction: ltr;
+      background: var(--blue-bg); color: var(--blue-text); border: 1px solid var(--blue-border);
+      padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+    }
+    .ts-jump:hover { background: #dbeafe; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- ==================== SCREEN 1: LOGIN ==================== -->
+    <section id="screen-login" class="auth-wrap">
+      <div class="card">
+        <h1 style="text-align:center; margin-bottom:16px;">دخول المدقق</h1>
+        <div class="field">
+          <label for="login-code">رمزك</label>
+          <input type="text" id="login-code" class="code-input" placeholder="REV-XXXXXX" autocomplete="off" />
+        </div>
+        <button type="button" class="btn-primary" id="btn-login" style="width:100%; padding:11px;">دخول</button>
+        <div id="login-msg" class="notice hidden"></div>
+        <button type="button" class="btn-link" id="link-to-register">ليس لديك رمز؟ سجّل الآن</button>
+        <hr style="border:none; border-top:1px solid var(--border-soft); margin:16px 0 12px;" />
+        <button type="button" class="btn-secondary" id="btn-demo" style="width:100%; font-size:0.88rem;">
+          معاينة تجريبية بدون خادم
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: REGISTRATION ==================== -->
+    <section id="screen-register" class="auth-wrap hidden">
+      <div class="card">
+        <h1 style="text-align:center; margin-bottom:16px;">تسجيل مدقق جديد</h1>
+
+        <div id="reg-form-wrap">
+          <div class="field">
+            <label for="reg-alias">اسم مستعار *</label>
+            <input type="text" id="reg-alias" placeholder="مثال: أبو الفضل" />
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="reg-qual">مؤهلك *</label>
+              <select id="reg-qual">
+                <option value="معلم لغة عربية">معلم لغة عربية</option>
+                <option value="طالب لغة عربية">طالب لغة عربية</option>
+                <option value="حافظ أو مقرئ">حافظ أو مقرئ</option>
+                <option value="غير ذلك">غير ذلك</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="reg-years">سنوات الخبرة</label>
+              <input type="number" id="reg-years" min="0" max="60" value="0" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="reg-dialect">اللهجة الأم (اختياري)</label>
+            <select id="reg-dialect">
+              <option value="">— اختر —</option>
+              <option value="خليجية">خليجية</option>
+              <option value="نجدية">نجدية</option>
+              <option value="حجازية">حجازية</option>
+              <option value="شامية">شامية</option>
+              <option value="مصرية">مصرية</option>
+              <option value="مغاربية">مغاربية</option>
+              <option value="عراقية">عراقية</option>
+              <option value="يمنية">يمنية</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="reg-speaker">رمز المتحدث إن شاركت سابقاً (اختياري)</label>
+            <input type="text" id="reg-speaker" class="code-input" placeholder="مثال: K7M4P9" autocomplete="off" />
+            <div class="hint">لتجنب مراجعة تسجيلاتك</div>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="reg-consent" />
+            <span>أوافق على المشاركة في المراجعة</span>
+          </label>
+          <button type="button" class="btn-primary" id="btn-register" style="width:100%; padding:11px;" disabled>سجّلني</button>
+          <div id="reg-msg" class="notice hidden"></div>
+          <button type="button" class="btn-link" id="link-to-login">لديك رمز؟ دخول المدقق</button>
+        </div>
+
+        <div id="reg-success-wrap" class="hidden">
+          <div class="success-box">
+            <div id="reg-success-text" style="font-size:1.05rem; margin-bottom:14px;"></div>
+            <div class="flex-wrap" style="justify-content:center;">
+              <button type="button" class="btn-outline btn-sm" id="btn-copy-rev">نسخ الرمز</button>
+              <button type="button" class="btn-primary btn-sm" id="btn-success-login">الانتقال للدخول</button>
+            </div>
+          </div>
+          <div id="reg-demo-hint" class="notice notice-amber hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: EMPTY QUEUE ==================== -->
+    <section id="screen-empty" class="auth-wrap hidden">
+      <div class="card" style="text-align:center; padding:32px 18px;">
+        <h2 style="color:var(--primary); font-size:1.18rem; margin-bottom:18px;">لا توجد تسجيلات للمراجعة الآن، شكراً لك</h2>
+        <div class="flex-wrap" style="justify-content:center;">
+          <button type="button" class="btn-primary" id="btn-empty-refresh">تحديث القائمة</button>
+          <button type="button" class="btn-outline hidden" id="btn-empty-edit-prev">تعديل السابق</button>
+          <button type="button" class="btn-secondary" id="btn-empty-logout">خروج</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 4: LABELING WORKSPACE ==================== -->
+    <section id="screen-work" class="hidden">
+      <!-- Top Bar -->
+      <div class="card flex-between" style="padding:10px 14px;">
+        <div class="flex-wrap">
+          <span class="pill pill-teal"><strong id="hdr-code" dir="ltr"></strong></span>
+          <span class="pill" id="hdr-count">تم تدقيق: 0</span>
+          <span class="pill pill-amber hidden" id="hdr-demo-badge">وضع المعاينة التجريبية</span>
+        </div>
+        <button type="button" class="btn-secondary btn-sm" id="btn-logout">خروج</button>
+      </div>
+
+      <!-- Loading / Error -->
+      <div id="work-loading" class="card hidden" style="text-align:center; padding:28px; color:var(--primary); font-weight:600;">
+        جاري تحميل التسجيل التالي...
+      </div>
+      <div id="work-error" class="card hidden" style="text-align:center;">
+        <div id="work-error-txt" class="notice notice-red" style="margin-top:0; margin-bottom:10px;"></div>
+        <button type="button" class="btn-primary btn-sm" id="btn-retry-clip">إعادة المحاولة</button>
+      </div>
+
+      <!-- Active Clip Workspace -->
+      <div id="work-main">
+        <!-- Sticky Audio Player -->
+        <div class="card audio-card">
+          <audio id="audio-el" preload="auto"></audio>
+          <div class="audio-row">
+            <button type="button" class="btn-primary btn-sm" id="btn-play" style="min-width:96px;">تشغيل</button>
+            <button type="button" class="btn-secondary btn-sm" id="btn-replay3">-3 ث</button>
+            <div class="speed-group">
+              <button type="button" class="speed-btn" data-spd="0.75">0.75x</button>
+              <button type="button" class="speed-btn active" data-spd="1">1x</button>
+              <button type="button" class="speed-btn" data-spd="1.25">1.25x</button>
+            </div>
+            <div class="scrubber-wrap">
+              <input type="range" id="scrubber" class="scrubber" min="0" max="100" step="0.05" value="0" />
+              <span class="time-txt" id="time-txt">00:00.0 / 00:00.0</span>
+            </div>
+          </div>
+          <div class="shortcut-bar">
+            <span>المسافة: تشغيل/إيقاف &nbsp;•&nbsp; R: إعادة 3 ثوانٍ &nbsp;•&nbsp; N: حفظ والتالي</span>
+            <span id="audio-status" style="color:var(--primary); font-weight:600;"></span>
+          </div>
+        </div>
+
+        <!-- Reference Text Card -->
+        <div class="card">
+          <div id="meta-line" class="meta-line"></div>
+          <div class="hint" style="margin:0 0 10px;">اضغط على أي كلمة لتسجيل خطأ فيها أو في حروفها، أو على (+) لإضافة كلمة زائدة.</div>
+          <div id="ref-box" class="ref-box"></div>
+
+          <!-- Inline Panel: Insertion (+ slot) -->
+          <div id="gap-panel" class="inline-panel hidden">
+            <div class="flex-between" style="margin-bottom:10px;">
+              <strong id="gp-title" style="color:var(--primary);">إضافة كلمة زائدة</strong>
+              <button type="button" class="btn-secondary btn-sm" id="gp-close">إغلاق</button>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="gp-word-input">ما الكلمة المضافة؟</label>
+              <input type="text" id="gp-word-input" placeholder="اكتب الكلمة التي أضافها القارئ..." />
+            </div>
+            <div class="ts-row">
+              <button type="button" class="btn-outline btn-sm" id="gp-ts-btn">وقت الصوت</button>
+              <span id="gp-ts-val" class="time-txt" style="color:var(--muted);">—</span>
+              <button type="button" class="btn-secondary btn-sm hidden" id="gp-ts-clear">مسح الوقت</button>
+            </div>
+            <div class="flex-wrap">
+              <button type="button" class="btn-primary btn-sm" id="gp-save">تسجيل الخطأ</button>
+              <button type="button" class="btn-secondary btn-sm" id="gp-cancel">إغلاق</button>
+            </div>
+          </div>
+
+          <!-- Inline Panel: Word & Letter Annotation -->
+          <div id="word-panel" class="inline-panel hidden">
+            <div class="flex-between" style="margin-bottom:10px;">
+              <strong id="wp-word-heading" style="font-family:var(--font-ar); font-size:1.6rem; color:var(--primary);"></strong>
+              <button type="button" class="btn-secondary btn-sm" id="wp-close">إغلاق</button>
+            </div>
+
+            <div class="tab-row">
+              <button type="button" class="tab-btn active" id="tab-word">خطأ في الكلمة</button>
+              <button type="button" class="tab-btn" id="tab-letter">خطأ في حرف أو حركة</button>
+            </div>
+
+            <!-- Tab 1: Word-Level Error -->
+            <div id="pane-word">
+              <div class="flex-wrap" id="word-type-btns" style="margin-bottom:10px;">
+                <button type="button" class="choice-btn" data-wtype="إبدال">إبدال</button>
+                <button type="button" class="choice-btn" data-wtype="حذف">حذف</button>
+                <button type="button" class="choice-btn" data-wtype="تكرار">تكرار</button>
+                <button type="button" class="choice-btn" data-wtype="تصحيح ذاتي">تصحيح ذاتي</button>
+                <button type="button" class="choice-btn" data-wtype="تردد">تردد</button>
+                <button type="button" class="choice-btn" data-wtype="غير ذلك">غير ذلك</button>
+              </div>
+              <div id="wp-detail-wrap" class="field hidden" style="margin-bottom:8px;">
+                <label id="wp-detail-label" for="wp-detail-input">ماذا قرأ؟</label>
+                <input type="text" id="wp-detail-input" placeholder="" />
+              </div>
+              <div class="ts-row">
+                <button type="button" class="btn-outline btn-sm" id="wp-ts-btn">التقاط الوقت</button>
+                <span id="wp-ts-val" class="time-txt" style="color:var(--muted);">—</span>
+                <button type="button" class="btn-secondary btn-sm hidden" id="wp-ts-clear">مسح الوقت</button>
+              </div>
+              <div class="flex-wrap">
+                <button type="button" class="btn-primary btn-sm" id="wp-save">تسجيل الخطأ</button>
+                <button type="button" class="btn-secondary btn-sm" id="wp-cancel">إغلاق</button>
+              </div>
+            </div>
+
+            <!-- Tab 2: Letter / Haraka-Level Error -->
+            <div id="pane-letter" class="hidden">
+              <div class="hint" style="margin:0 0 8px;">اختر الحرف المقصود من الكلمة:</div>
+              <div id="letter-grid" class="letter-grid"></div>
+
+              <div id="letter-editor" class="hidden" style="border-top:1px dashed var(--border); padding-top:10px;">
+                <div style="font-size:0.86rem; font-weight:700; margin-bottom:8px; color:#334155;">
+                  الحرف المحدد: <span id="le-selected-char" style="font-family:var(--font-ar); font-size:1.35rem; color:var(--primary);"></span>
+                </div>
+                <div class="flex-wrap" id="letter-type-btns" style="margin-bottom:10px;">
+                  <button type="button" class="choice-btn" data-ltype="خطأ حركة">خطأ حركة</button>
+                  <button type="button" class="choice-btn" data-ltype="إبدال حرف">إبدال حرف</button>
+                  <button type="button" class="choice-btn" data-ltype="حذف حرف">حذف حرف</button>
+                  <button type="button" class="choice-btn" data-ltype="زيادة حرف">زيادة حرف</button>
+                  <button type="button" class="choice-btn" data-ltype="خطأ نطق">خطأ نطق</button>
+                </div>
+
+                <!-- Sub-control: Haraka Picker -->
+                <div id="le-haraka-wrap" class="field hidden" style="margin-bottom:8px;">
+                  <label>الحركة المقروءة</label>
+                  <div class="flex-wrap" id="haraka-chips"></div>
+                </div>
+
+                <!-- Sub-control: Letter Substitution / Addition -->
+                <div id="le-char-wrap" class="field hidden" style="margin-bottom:8px;">
+                  <label id="le-char-label" for="le-char-input">الحرف المقروء</label>
+                  <input type="text" id="le-char-input" placeholder="اكتب الحرف..." style="margin-bottom:6px;" />
+                  <div class="flex-wrap" id="confusion-chips"></div>
+                </div>
+
+                <!-- Sub-control: Pronunciation Subtypes -->
+                <div id="le-pron-wrap" class="field hidden" style="margin-bottom:8px;">
+                  <label>نوع خطأ النطق</label>
+                  <div class="flex-wrap" id="pron-chips" style="margin-bottom:6px;"></div>
+                  <input type="text" id="le-pron-detail" placeholder="تفصيل إضافي (اختياري)..." />
+                </div>
+
+                <div class="ts-row">
+                  <button type="button" class="btn-outline btn-sm" id="le-ts-btn">التقاط الوقت</button>
+                  <span id="le-ts-val" class="time-txt" style="color:var(--muted);">—</span>
+                  <button type="button" class="btn-secondary btn-sm hidden" id="le-ts-clear">مسح الوقت</button>
+                </div>
+                <div class="flex-wrap">
+                  <button type="button" class="btn-primary btn-sm" id="le-save">تسجيل خطأ الحرف</button>
+                  <button type="button" class="btn-secondary btn-sm" id="le-cancel">إغلاق</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Logged Errors List & Auto-Built read_text -->
+        <div class="card">
+          <div class="flex-between" style="margin-bottom:10px;">
+            <h2 style="margin:0;">الأخطاء المسجّلة</h2>
+            <span class="pill pill-teal" id="err-count">0</span>
+          </div>
+          <div id="err-list" style="margin-bottom:12px;">
+            <span style="color:var(--muted); font-size:0.86rem;">لا توجد أخطاء مسجّلة حتى الآن.</span>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="read-text-input">النص كما قُرئ</label>
+            <textarea id="read-text-input" rows="2" style="font-family:var(--font-ar); font-size:1.25rem;"></textarea>
+          </div>
+        </div>
+
+        <!-- Clip-Level Flags (No Fluency, No Confidence) -->
+        <div class="card">
+          <h2>حالة المقطع</h2>
+          <div class="flex-wrap" id="clip-flag-btns" style="margin-bottom:12px;">
+            <button type="button" class="choice-btn" data-flag="unclear_reading">غير واضح</button>
+            <button type="button" class="choice-btn" data-flag="background_noise">ضوضاء</button>
+            <button type="button" class="choice-btn" data-flag="audio_cutoff">مقطوع</button>
+            <button type="button" class="choice-btn" data-flag="wrong_text">قرأ نصاً آخر</button>
+            <button type="button" class="choice-btn" data-flag="rejected">رفض المقطع</button>
+          </div>
+          <div id="reject-wrap" class="field hidden">
+            <label for="reject-reason" style="color:var(--red-text);">سبب الرفض *</label>
+            <input type="text" id="reject-reason" placeholder="اكتب سبب رفض المقطع..." />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="clip-note">ملاحظة (اختياري)</label>
+            <input type="text" id="clip-note" placeholder="أي ملاحظة إضافية حول التسجيل..." />
+          </div>
+        </div>
+
+        <!-- Bottom Action Bar -->
+        <div class="card">
+          <div class="flex-wrap">
+            <button type="button" class="btn-primary" id="btn-save-next" style="padding:10px 22px;">حفظ والتالي</button>
+            <button type="button" class="btn-secondary" id="btn-skip">تخطي</button>
+            <button type="button" class="btn-outline" id="btn-edit-prev" disabled>تعديل السابق</button>
+          </div>
+          <div id="save-msg" class="notice hidden"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. CONFIGURATION & CONSTANTS
+    // =========================================================
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwf3jSnr1FbMRVCjnulWufzZSBXGP-_BGX1NWFd0C3Gqn-mnimVItX0EKSC12YHFX0/exec";
+    const LS_REV_KEY = "tasmee_reviewer_code";
+    const LS_BACKUP_KEY = "tasmee_pending_labels_v1";
+
+    const HARAKA_OPTIONS = [
+      "فتحة َ", "ضمة ُ", "كسرة ِ", "سكون ْ", "شدة ّ",
+      "تنوين فتح ً", "تنوين ضم ٌ", "تنوين كسر ٍ", "أخرى"
+    ];
+    const CONFUSION_LETTERS = ["ت", "ط", "س", "ص", "د", "ض", "ذ", "ظ", "ز", "ق", "ك", "ح", "هـ", "ع", "أ"];
+    const PRON_SUBTYPES = ["مخرج الحرف", "تفخيم أو ترقيق", "مدّ أو قصر", "إدغام أو إخفاء", "صفة أخرى"];
+
+    const DEMO_CLIPS = [
+      {
+        recording_id: "REC-DEMO01", text_id: "P01", era: "الجاهلي", genre: "شعر (معلقات)",
+        author: "امرؤ القيس", duration: 7.5, file_id: "DEMO1",
+        text: "قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ\nبِسِقْطِ اللِّوَى بَيْنَ الدَّخُولِ فَحَوْمَلِ"
+      },
+      {
+        recording_id: "REC-DEMO02", text_id: "P18", era: "صدر الإسلام", genre: "حديث",
+        author: "عمر بن الخطاب / الإمام النووي", duration: 6.2, file_id: "DEMO2",
+        text: "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى."
+      },
+      {
+        recording_id: "REC-DEMO03", text_id: "P31", era: "العباسي", genre: "سجع (مقامات)",
+        author: "القاسم بن علي الحريري", duration: 8.0, file_id: "DEMO3",
+        text: "حَكَى الحَارِثُ بْنُ هَمَّامٍ قَالَ: ظَعَنْتُ إِلَى دِمْيَاطَ عَامَ هِيَاطٍ وَمِيَاطٍ."
+      }
+    ];
+
+    // =========================================================
+    // 2. APPLICATION STATE
+    // =========================================================
+    const $ = (id) => document.getElementById(id);
+    const audioEl = $("audio-el");
+
+    let reviewerCode = "";
+    let demoMode = false;
+    let demoCursor = 0;
+    let reviewedCount = 0;
+    let skippedIds = new Set();
+    let sessionHistory = [];
+
+    let currentClip = null;
+    let editingLabelId = "";
+    let parsedLines = []; // [[{idx, text}, ...], ...]
+    let flatWords = [];   // [{idx, text}]
+    let errors = [];      // Logged errors array
+    let readTextDirty = false;
+
+    let clipFlags = {
+      unclear_reading: false, background_noise: false,
+      audio_cutoff: false, wrong_text: false, rejected: false
+    };
+
+    // Active panel state
+    let activeWordIdx = null;
+    let activeGapIdx = null;
+    let selectedWordType = "إبدال";
+    let wordTs = null;
+    let gapTs = null;
+
+    let currentClusters = [];
+    let selectedLetterIdx = null;
+    let selectedLetterType = "خطأ حركة";
+    let selectedHaraka = "";
+    let selectedPronSubtype = "";
+    let letterTs = null;
+
+    let audioFallbackTried = false;
+    let activeBlobUrl = null;
+    let lastRegisteredCode = "";
+
+    // =========================================================
+    // 3. UTILITIES
+    // =========================================================
+    function showScreen(id) {
+      ["screen-login", "screen-register", "screen-empty", "screen-work"].forEach((s) => {
+        $(s).classList.toggle("hidden", s !== id);
+      });
+    }
+
+    function showNotice(el, cls, msg) {
+      el.className = `notice ${cls}`;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function fmtTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return "00:00.0";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      const d = Math.floor((sec - Math.floor(sec)) * 10);
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${d}`;
+    }
+
+    function copyText(text, btn) {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      const orig = btn.textContent;
+      try { document.execCommand("copy"); btn.textContent = "تم النسخ ✓"; } catch { btn.textContent = "تعذّر النسخ"; }
+      document.body.removeChild(ta);
+      setTimeout(() => (btn.textContent = orig), 1400);
+    }
+
+    // Split Arabic word into accurate grapheme clusters (base letter + combining diacritics)
+    function splitArabicClusters(word) {
+      const combiningRe = /[\u064B-\u065F\u0670\u06D6-\u06ED]/;
+      const clusters = [];
+      for (const ch of Array.from(word)) {
+        if (combiningRe.test(ch) && clusters.length > 0) {
+          clusters[clusters.length - 1] += ch;
+        } else {
+          clusters.push(ch);
+        }
+      }
+      return clusters;
+    }
+
+    function buildDemoWavUrl(durationSec = 7.0, baseFreq = 175) {
+      const sr = 16000, n = Math.floor(sr * durationSec);
+      const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+      const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      ws(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); ws(8, "WAVE");
+      ws(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      ws(36, "data"); v.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) {
+        const t = i / sr;
+        const syll = Math.pow(Math.max(0, Math.sin(2 * Math.PI * 2.4 * t)), 0.7);
+        const pause = (Math.floor(t * 0.9) % 4 === 3) ? 0.15 : 1.0;
+        const env = syll * pause * 0.24;
+        const f = baseFreq + 18 * Math.sin(2 * Math.PI * 0.75 * t);
+        const sample = 0.68 * Math.sin(2 * Math.PI * f * t) + 0.32 * Math.sin(2 * Math.PI * f * 2 * t);
+        v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, sample * env)) * 32767, true);
+      }
+      return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+    }
+
+    async function apiGet(params) {
+      const sep = SCRIPT_URL.includes("?") ? "&" : "?";
+      const res = await fetch(`${SCRIPT_URL}${sep}${new URLSearchParams(params).toString()}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    function backupLabelLocally(payload) {
+      try {
+        const list = JSON.parse(localStorage.getItem(LS_BACKUP_KEY) || "[]");
+        list.push(payload);
+        localStorage.setItem(LS_BACKUP_KEY, JSON.stringify(list));
+      } catch {}
+    }
+
+    // =========================================================
+    // 4. LOGIN & REGISTRATION
+    // =========================================================
+    $("link-to-register").addEventListener("click", () => {
+      $("reg-form-wrap").classList.remove("hidden");
+      $("reg-success-wrap").classList.add("hidden");
+      $("reg-msg").classList.add("hidden");
+      showScreen("screen-register");
+    });
+
+    $("link-to-login").addEventListener("click", () => showScreen("screen-login"));
+    $("btn-success-login").addEventListener("click", () => {
+      if (lastRegisteredCode) $("login-code").value = lastRegisteredCode;
+      showScreen("screen-login");
+    });
+
+    $("reg-consent").addEventListener("change", (e) => {
+      $("btn-register").disabled = !e.target.checked;
+    });
+
+    $("btn-login").addEventListener("click", async () => {
+      const code = $("login-code").value.trim().toUpperCase();
+      $("login-msg").classList.add("hidden");
+      if (!code) return showNotice($("login-msg"), "notice-red", "يرجى إدخال رمزك.");
+      if (!SCRIPT_URL || SCRIPT_URL === "PASTE_APPS_SCRIPT_URL") {
+        return showNotice($("login-msg"), "notice-amber", "لم يتم ضبط رابط الخادم بعد. يمكنك تجربة «معاينة تجريبية بدون خادم».");
+      }
+
+      $("btn-login").disabled = true;
+      try {
+        const data = await apiGet({ action: "reviewerStatus", reviewer: code });
+        if (!data.ok) {
+          if (data.error === "REVIEWER_NOT_APPROVED") {
+            return showNotice($("login-msg"), "notice-amber", "حسابك بانتظار التفعيل، وسنفعّله قريباً.");
+          }
+          return showNotice($("login-msg"), "notice-red", data.message || "الرمز غير موجود.");
+        }
+        localStorage.setItem(LS_REV_KEY, data.reviewer_code);
+        if (!data.approved) {
+          return showNotice($("login-msg"), "notice-amber", "حسابك بانتظار التفعيل، وسنفعّله قريباً.");
+        }
+        enterWorkspace(data.reviewer_code, false);
+      } catch (err) {
+        showNotice($("login-msg"), "notice-red", `تعذّر الاتصال بالخادم: ${err.message}`);
+      } finally {
+        $("btn-login").disabled = false;
+      }
+    });
+
+    $("btn-register").addEventListener("click", async () => {
+      const alias = $("reg-alias").value.trim();
+      const qualification = $("reg-qual").value;
+      const years_experience = Number($("reg-years").value || 0);
+      const native_dialect = $("reg-dialect").value;
+      const speaker_code = $("reg-speaker").value.trim().toUpperCase();
+      const consent = $("reg-consent").checked;
+
+      $("reg-msg").classList.add("hidden");
+      if (!alias) return showNotice($("reg-msg"), "notice-red", "يرجى إدخال اسم مستعار.");
+      if (!consent) return showNotice($("reg-msg"), "notice-red", "يجب الموافقة على المشاركة في المراجعة.");
+
+      if (!SCRIPT_URL || SCRIPT_URL === "PASTE_APPS_SCRIPT_URL") {
+        const simCode = "REV-DEMO" + Math.floor(10 + Math.random() * 89);
+        showRegistrationSuccess(simCode, true);
+        return;
+      }
+
+      $("btn-register").disabled = true;
+      try {
+        const data = await apiPost({
+          action: "registerReviewer",
+          alias, qualification, years_experience, native_dialect, speaker_code, consent: true
+        });
+        if (!data.ok) return showNotice($("reg-msg"), "notice-red", data.message || "تعذّر إتمام التسجيل.");
+        showRegistrationSuccess(data.reviewer_code, false);
+      } catch (err) {
+        showNotice($("reg-msg"), "notice-red", `تعذّر الاتصال بالخادم: ${err.message}`);
+      } finally {
+        $("btn-register").disabled = false;
+      }
+    });
+
+    function showRegistrationSuccess(code, isDemoSim) {
+      lastRegisteredCode = code;
+      localStorage.setItem(LS_REV_KEY, code);
+      $("login-code").value = code;
+      $("reg-success-text").innerHTML =
+        `رمزك هو: <span class="code-highlight">${esc(code)}</span> احفظه، وسنفعّل حسابك قريباً.`;
+      $("reg-form-wrap").classList.add("hidden");
+      $("reg-success-wrap").classList.remove("hidden");
+      if (isDemoSim) {
+        showNotice($("reg-demo-hint"), "notice-amber", "ملاحظة: رابط الخادم غير مضبوط بعد، هذا رمز تجريبي للمعاينة.");
+      } else {
+        $("reg-demo-hint").classList.add("hidden");
+      }
+    }
+
+    $("btn-copy-rev").addEventListener("click", () => copyText(lastRegisteredCode, $("btn-copy-rev")));
+
+    $("btn-demo").addEventListener("click", () => {
+      demoCursor = 0;
+      skippedIds.clear();
+      sessionHistory = [];
+      reviewedCount = 0;
+      enterWorkspace("REV-DEMO01", true);
+    });
+
+    function enterWorkspace(code, isDemo) {
+      reviewerCode = code;
+      demoMode = isDemo;
+      $("hdr-code").textContent = code;
+      $("hdr-count").textContent = `تم تدقيق: ${reviewedCount}`;
+      $("hdr-demo-badge").classList.toggle("hidden", !isDemo);
+      showScreen("screen-work");
+      fetchNextClip();
+    }
+
+    function logout() {
+      audioEl.pause();
+      showScreen("screen-login");
+    }
+    $("btn-logout").addEventListener("click", logout);
+    $("btn-empty-logout").addEventListener("click", logout);
+    $("btn-empty-refresh").addEventListener("click", () => {
+      if (demoMode) { demoCursor = 0; skippedIds.clear(); }
+      showScreen("screen-work");
+      fetchNextClip();
+    });
+    $("btn-empty-edit-prev").addEventListener("click", () => {
+      showScreen("screen-work");
+      editPrevious();
+    });
+
+    // =========================================================
+    // 5. FETCH CLIP & AUDIO PLAYER
+    // =========================================================
+    async function fetchNextClip() {
+      audioEl.pause();
+      editingLabelId = "";
+      $("work-main").classList.add("hidden");
+      $("work-error").classList.add("hidden");
+      $("work-loading").classList.remove("hidden");
+
+      if (demoMode) {
+        setTimeout(() => {
+          const next = DEMO_CLIPS.find((c, i) => i >= demoCursor && !skippedIds.has(c.recording_id));
+          if (!next) {
+            showEmptyScreen();
+            return;
+          }
+          demoCursor = DEMO_CLIPS.indexOf(next) + 1;
+          loadClip({ ...next, audio_url: buildDemoWavUrl(next.duration, 165 + demoCursor * 18) });
+        }, 120);
+        return;
+      }
+
+      try {
+        const params = { action: "nextClip", reviewer: reviewerCode };
+        if (skippedIds.size > 0) params.skip = Array.from(skippedIds).join(",");
+        const data = await apiGet(params);
+        if (!data.ok) {
+          if (data.error === "REVIEWER_NOT_APPROVED") {
+            showScreen("screen-login");
+            showNotice($("login-msg"), "notice-amber", "حسابك بانتظار التفعيل، وسنفعّله قريباً.");
+            return;
+          }
+          throw new Error(data.message || data.error || "خطأ في الخادم");
+        }
+        if (data.done) {
+          showEmptyScreen();
+          return;
+        }
+        loadClip(data);
+      } catch (err) {
+        $("work-loading").classList.add("hidden");
+        $("work-error-txt").textContent = `تعذّر تحميل التسجيل: ${err.message}`;
+        $("work-error").classList.remove("hidden");
+      }
+    }
+
+    function showEmptyScreen() {
+      $("work-loading").classList.add("hidden");
+      $("btn-empty-edit-prev").classList.toggle("hidden", sessionHistory.length === 0);
+      showScreen("screen-empty");
+    }
+
+    function loadClip(clip, restored = null) {
+      currentClip = clip;
+      audioFallbackTried = false;
+      editingLabelId = restored ? (restored.label_id || "") : "";
+      const isEditing = Boolean(restored);
+
+      const lines = String(clip.text || "").split(/\r?\n/);
+      parsedLines = [];
+      flatWords = [];
+      let wIdx = 0;
+      lines.forEach((line) => {
+        const ws = line.trim().split(/\s+/).filter(Boolean);
+        const objs = ws.map((t) => {
+          const o = { idx: wIdx++, text: t };
+          flatWords.push(o);
+          return o;
+        });
+        parsedLines.push(objs);
+      });
+
+      errors = restored ? restored.errors.map((e) => ({ ...e })) : [];
+      clipFlags = restored
+        ? { ...restored.clipFlags }
+        : { unclear_reading: false, background_noise: false, audio_cutoff: false, wrong_text: false, rejected: false };
+
+      $("reject-reason").value = restored?.rejection_reason || "";
+      $("clip-note").value = restored?.note || "";
+      $("save-msg").classList.add("hidden");
+      readTextDirty = Boolean(restored);
+      if (restored) $("read-text-input").value = restored.read_text || "";
+
+      closePanels();
+
+      // Metadata header
+      const metaHtml = [];
+      if (clip.era) metaHtml.push(`<span class="pill">${esc(clip.era)}</span>`);
+      if (clip.genre) metaHtml.push(`<span class="pill">${esc(clip.genre)}</span>`);
+      if (clip.author) metaHtml.push(`<span class="pill">${esc(clip.author)}</span>`);
+      if (clip.text_id) metaHtml.push(`<span class="pill" dir="ltr">${esc(clip.text_id)}</span>`);
+      if (isEditing) metaHtml.push(`<span class="pill pill-amber">تعديل التقييم السابق</span>`);
+      $("meta-line").innerHTML = metaHtml.join("");
+
+      syncClipFlagsUI();
+      renderAll();
+      updatePrevButton();
+      loadAudio(clip);
+
+      $("work-loading").classList.add("hidden");
+      $("work-main").classList.remove("hidden");
+    }
+
+    function setAudioUrl(url) {
+      if (activeBlobUrl && activeBlobUrl !== url) {
+        URL.revokeObjectURL(activeBlobUrl);
+        activeBlobUrl = null;
+      }
+      if (url.startsWith("blob:")) activeBlobUrl = url;
+      audioEl.src = url;
+      audioEl.load();
+    }
+
+    function loadAudio(clip) {
+      $("audio-status").textContent = "جاري تحميل الصوت...";
+      $("btn-play").textContent = "تشغيل";
+      $("scrubber").value = 0;
+      $("time-txt").textContent = "00:00.0 / 00:00.0";
+      if (clip.audio_url) setAudioUrl(clip.audio_url);
+      else if (clip.file_id && !demoMode) fetchAudioFallback(clip.file_id);
+      else $("audio-status").textContent = "لا يوجد ملف صوتي.";
+    }
+
+    async function fetchAudioFallback(fileId) {
+      $("audio-status").textContent = "جاري تحميل الصوت عبر الخادم...";
+      try {
+        const data = await apiGet({ action: "audio", fileId });
+        if (!data.ok || !data.audio_b64) throw new Error(data.message || "فشل جلب الصوت");
+        const bin = atob(data.audio_b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        setAudioUrl(URL.createObjectURL(new Blob([bytes], { type: data.mime || "audio/webm" })));
+        $("audio-status").textContent = "";
+      } catch (err) {
+        $("audio-status").textContent = `تعذّر تحميل الصوت: ${err.message}`;
+      }
+    }
+
+    audioEl.addEventListener("loadedmetadata", () => {
+      $("scrubber").max = audioEl.duration || 100;
+      $("time-txt").textContent = `${fmtTime(0)} / ${fmtTime(audioEl.duration)}`;
+      $("audio-status").textContent = "";
+    });
+    audioEl.addEventListener("timeupdate", () => {
+      if (!Number.isFinite(audioEl.duration)) return;
+      $("scrubber").value = audioEl.currentTime;
+      $("time-txt").textContent = `${fmtTime(audioEl.currentTime)} / ${fmtTime(audioEl.duration)}`;
+    });
+    audioEl.addEventListener("play", () => ($("btn-play").textContent = "إيقاف مؤقت"));
+    audioEl.addEventListener("pause", () => ($("btn-play").textContent = "تشغيل"));
+    audioEl.addEventListener("error", () => {
+      if (!currentClip || demoMode) return;
+      if (!audioFallbackTried && currentClip.file_id) {
+        audioFallbackTried = true;
+        fetchAudioFallback(currentClip.file_id);
+      } else {
+        $("audio-status").textContent = "تعذّر تشغيل الصوت.";
+      }
+    });
+
+    function togglePlay() { audioEl.paused ? audioEl.play().catch(() => {}) : audioEl.pause(); }
+    function replay3() { audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - 3); }
+
+    $("btn-play").addEventListener("click", togglePlay);
+    $("btn-replay3").addEventListener("click", replay3);
+    $("scrubber").addEventListener("input", (e) => (audioEl.currentTime = Number(e.target.value)));
+    document.querySelectorAll(".speed-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        audioEl.playbackRate = Number(b.dataset.spd);
+        document.querySelectorAll(".speed-btn").forEach((x) => x.classList.toggle("active", x === b));
+      });
+    });
+
+    // =========================================================
+    // 6. REFERENCE TEXT & INLINE PANELS (WORD + LETTER + GAP)
+    // =========================================================
+    function closePanels() {
+      activeWordIdx = null;
+      activeGapIdx = null;
+      selectedLetterIdx = null;
+      $("word-panel").classList.add("hidden");
+      $("gap-panel").classList.add("hidden");
+    }
+
+    function renderReferenceText() {
+      const box = $("ref-box");
+      box.innerHTML = "";
+
+      parsedLines.forEach((lineWords, lIdx) => {
+        const row = document.createElement("div");
+        row.className = "ref-line";
+        if (lIdx === 0) row.appendChild(makeGapSlot(-1));
+
+        lineWords.forEach((w) => {
+          const wErrs = errors.filter((e) => e.level === "word" && e.word_index === w.idx && e.type !== "زيادة");
+          const lErrs = errors.filter((e) => e.level === "letter" && e.word_index === w.idx);
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "word-btn";
+          if (activeWordIdx === w.idx) btn.classList.add("selected");
+          if (wErrs.some((e) => e.type === "حذف")) btn.classList.add("has-omit-err");
+          else if (wErrs.length > 0) btn.classList.add("has-word-err");
+          if (lErrs.length > 0) btn.classList.add("has-letter-err");
+
+          btn.textContent = w.text;
+
+          if (lErrs.length > 0) {
+            const bdg = document.createElement("span");
+            bdg.className = "letter-badge";
+            bdg.textContent = String(lErrs.length);
+            btn.appendChild(bdg);
+          }
+
+          btn.addEventListener("click", () => openWordPanel(w.idx));
+          row.appendChild(btn);
+          row.appendChild(makeGapSlot(w.idx));
+        });
+
+        box.appendChild(row);
+      });
+    }
+
+    function makeGapSlot(afterIdx) {
+      const wrap = document.createElement("span");
+      wrap.className = "flex-wrap";
+      wrap.style.gap = "3px";
+
+      const insList = errors.filter((e) => e.level === "word" && e.type === "زيادة" && e.after_word_index === afterIdx);
+      insList.forEach((ins) => {
+        const chip = document.createElement("span");
+        chip.className = "ins-chip";
+        chip.textContent = `+ ${ins.observed || "كلمة زائدة"}`;
+        wrap.appendChild(chip);
+      });
+
+      const plus = document.createElement("button");
+      plus.type = "button";
+      plus.className = "gap-btn" + (activeGapIdx === afterIdx ? " selected" : "");
+      plus.textContent = "+";
+      plus.title = "إضافة كلمة زائدة";
+      plus.addEventListener("click", () => openGapPanel(afterIdx));
+      wrap.appendChild(plus);
+      return wrap;
+    }
+
+    // --- Gap Insertion Panel ---
+    function openGapPanel(afterIdx) {
+      activeGapIdx = afterIdx;
+      activeWordIdx = null;
+      $("word-panel").classList.add("hidden");
+      $("gp-title").textContent = afterIdx < 0
+        ? "إضافة كلمة زائدة في بداية النص"
+        : `إضافة كلمة زائدة بعد «${flatWords[afterIdx]?.text || ""}»`;
+      $("gp-word-input").value = "";
+      gapTs = null;
+      updateTsUI("gp", null);
+      $("gap-panel").classList.remove("hidden");
+      $("gp-word-input").focus();
+      renderReferenceText();
+    }
+
+    $("gp-close").addEventListener("click", () => { closePanels(); renderReferenceText(); });
+    $("gp-cancel").addEventListener("click", () => { closePanels(); renderReferenceText(); });
+    $("gp-ts-btn").addEventListener("click", () => { gapTs = Number((audioEl.currentTime || 0).toFixed(1)); updateTsUI("gp", gapTs); });
+    $("gp-ts-clear").addEventListener("click", () => { gapTs = null; updateTsUI("gp", null); });
+    $("gp-save").addEventListener("click", () => {
+      if (activeGapIdx === null) return;
+      const observed = $("gp-word-input").value.trim();
+      errors.push({
+        id: "E" + Date.now() + Math.random().toString(36).slice(2, 5),
+        level: "word",
+        type: "زيادة",
+        after_word_index: activeGapIdx,
+        target: activeGapIdx < 0 ? "بداية النص" : `بعد: ${flatWords[activeGapIdx]?.text || ""}`,
+        observed,
+        timestamp: gapTs
+      });
+      readTextDirty = false;
+      closePanels();
+      renderAll();
+    });
+
+    // --- Word & Letter Panel ---
+    function openWordPanel(wIdx) {
+      activeWordIdx = wIdx;
+      activeGapIdx = null;
+      $("gap-panel").classList.add("hidden");
+
+      const w = flatWords[wIdx];
+      $("wp-word-heading").textContent = w.text;
+      currentClusters = splitArabicClusters(w.text);
+      selectedLetterIdx = null;
+
+      switchPanelTab("word");
+      selectWordType("إبدال");
+      $("wp-detail-input").value = "";
+      wordTs = null;
+      updateTsUI("wp", null);
+
+      renderLetterGrid();
+      $("letter-editor").classList.add("hidden");
+      $("word-panel").classList.remove("hidden");
+      renderReferenceText();
+    }
+
+    function switchPanelTab(tab) {
+      const isWord = tab === "word";
+      $("tab-word").classList.toggle("active", isWord);
+      $("tab-letter").classList.toggle("active", !isWord);
+      $("pane-word").classList.toggle("hidden", !isWord);
+      $("pane-letter").classList.toggle("hidden", isWord);
+    }
+
+    $("tab-word").addEventListener("click", () => switchPanelTab("word"));
+    $("tab-letter").addEventListener("click", () => switchPanelTab("letter"));
+    $("wp-close").addEventListener("click", () => { closePanels(); renderReferenceText(); });
+    $("wp-cancel").addEventListener("click", () => { closePanels(); renderReferenceText(); });
+    $("le-cancel").addEventListener("click", () => { closePanels(); renderReferenceText(); });
+
+    function selectWordType(type) {
+      selectedWordType = type;
+      document.querySelectorAll("#word-type-btns .choice-btn").forEach((b) => {
+        b.classList.toggle("active-teal", b.dataset.wtype === type);
+      });
+      const labels = {
+        "إبدال": "ماذا قرأ؟",
+        "تكرار": "تفصيل التكرار (اختياري)",
+        "تصحيح ذاتي": "ما قاله قبل التصحيح (اختياري)",
+        "غير ذلك": "وصف الخطأ"
+      };
+      if (labels[type]) {
+        $("wp-detail-label").textContent = labels[type];
+        $("wp-detail-input").placeholder = labels[type];
+        $("wp-detail-wrap").classList.remove("hidden");
+      } else {
+        $("wp-detail-wrap").classList.add("hidden");
+      }
+    }
+
+    document.querySelectorAll("#word-type-btns .choice-btn").forEach((b) => {
+      b.addEventListener("click", () => selectWordType(b.dataset.wtype));
+    });
+
+    $("wp-ts-btn").addEventListener("click", () => { wordTs = Number((audioEl.currentTime || 0).toFixed(1)); updateTsUI("wp", wordTs); });
+    $("wp-ts-clear").addEventListener("click", () => { wordTs = null; updateTsUI("wp", null); });
+
+    $("wp-save").addEventListener("click", () => {
+      if (activeWordIdx === null) return;
+      const w = flatWords[activeWordIdx];
+      const observed = $("wp-detail-wrap").classList.contains("hidden") ? "" : $("wp-detail-input").value.trim();
+      errors.push({
+        id: "E" + Date.now() + Math.random().toString(36).slice(2, 5),
+        level: "word",
+        type: selectedWordType,
+        word_index: w.idx,
+        target: w.text,
+        observed,
+        timestamp: wordTs
+      });
+      readTextDirty = false;
+      closePanels();
+      renderAll();
+    });
+
+    // --- Letter / Haraka Tab ---
+    function renderLetterGrid() {
+      const grid = $("letter-grid");
+      grid.innerHTML = "";
+      currentClusters.forEach((cluster, idx) => {
+        const hasErr = errors.some((e) => e.level === "letter" && e.word_index === activeWordIdx && e.letter_index === idx);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "letter-tile" + (selectedLetterIdx === idx ? " selected" : "");
+        btn.innerHTML = `<span>${esc(cluster)}</span><span class="letter-idx">${idx + 1}</span>`;
+        if (hasErr) {
+          const dot = document.createElement("span");
+          dot.className = "letter-dot";
+          btn.appendChild(dot);
+        }
+        btn.addEventListener("click", () => openLetterEditor(idx));
+        grid.appendChild(btn);
+      });
+    }
+
+    function openLetterEditor(lIdx) {
+      selectedLetterIdx = lIdx;
+      $("le-selected-char").textContent = currentClusters[lIdx];
+      selectedHaraka = "";
+      selectedPronSubtype = "";
+      $("le-char-input").value = "";
+      $("le-pron-detail").value = "";
+      letterTs = null;
+      updateTsUI("le", null);
+      selectLetterType("خطأ حركة");
+      $("letter-editor").classList.remove("hidden");
+      renderLetterGrid();
+    }
+
+    function selectLetterType(type) {
+      selectedLetterType = type;
+      document.querySelectorAll("#letter-type-btns .choice-btn").forEach((b) => {
+        b.classList.toggle("active-teal", b.dataset.ltype === type);
+      });
+      $("le-haraka-wrap").classList.toggle("hidden", type !== "خطأ حركة");
+      $("le-char-wrap").classList.toggle("hidden", type !== "إبدال حرف" && type !== "زيادة حرف");
+      $("le-pron-wrap").classList.toggle("hidden", type !== "خطأ نطق");
+
+      if (type === "إبدال حرف") {
+        $("le-char-label").textContent = "الحرف المقروء";
+        $("confusion-chips").classList.remove("hidden");
+      } else if (type === "زيادة حرف") {
+        $("le-char-label").textContent = "الحرف المضاف";
+        $("confusion-chips").classList.add("hidden");
+      }
+      renderSubChips();
+    }
+
+    document.querySelectorAll("#letter-type-btns .choice-btn").forEach((b) => {
+      b.addEventListener("click", () => selectLetterType(b.dataset.ltype));
+    });
+
+    function renderSubChips() {
+      const hBox = $("haraka-chips");
+      hBox.innerHTML = "";
+      HARAKA_OPTIONS.forEach((h) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip-sm" + (selectedHaraka === h ? " active" : "");
+        b.textContent = h;
+        b.addEventListener("click", () => { selectedHaraka = h; renderSubChips(); });
+        hBox.appendChild(b);
+      });
+
+      const cBox = $("confusion-chips");
+      cBox.innerHTML = "";
+      CONFUSION_LETTERS.forEach((ch) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip-sm";
+        b.textContent = ch;
+        b.addEventListener("click", () => { $("le-char-input").value = ch; });
+        cBox.appendChild(b);
+      });
+
+      const pBox = $("pron-chips");
+      pBox.innerHTML = "";
+      PRON_SUBTYPES.forEach((p) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip-sm" + (selectedPronSubtype === p ? " active" : "");
+        b.textContent = p;
+        b.addEventListener("click", () => { selectedPronSubtype = p; renderSubChips(); });
+        pBox.appendChild(b);
+      });
+    }
+
+    $("le-ts-btn").addEventListener("click", () => { letterTs = Number((audioEl.currentTime || 0).toFixed(1)); updateTsUI("le", letterTs); });
+    $("le-ts-clear").addEventListener("click", () => { letterTs = null; updateTsUI("le", null); });
+
+    $("le-save").addEventListener("click", () => {
+      if (activeWordIdx === null || selectedLetterIdx === null) return;
+      const w = flatWords[activeWordIdx];
+      let observed = "";
+      if (selectedLetterType === "خطأ حركة") observed = selectedHaraka;
+      else if (selectedLetterType === "إبدال حرف" || selectedLetterType === "زيادة حرف") observed = $("le-char-input").value.trim();
+      else if (selectedLetterType === "خطأ نطق") {
+        const det = $("le-pron-detail").value.trim();
+        observed = [selectedPronSubtype, det].filter(Boolean).join(" — ");
+      }
+
+      errors.push({
+        id: "E" + Date.now() + Math.random().toString(36).slice(2, 5),
+        level: "letter",
+        type: selectedLetterType,
+        word_index: w.idx,
+        letter_index: selectedLetterIdx,
+        target: `${w.text} [${currentClusters[selectedLetterIdx]}]`,
+        observed,
+        timestamp: letterTs
+      });
+      closePanels();
+      renderAll();
+    });
+
+    function updateTsUI(prefix, val) {
+      const valEl = $(`${prefix}-ts-val`);
+      const clrEl = $(`${prefix}-ts-clear`);
+      if (val === null || val === undefined) {
+        valEl.textContent = "—";
+        clrEl.classList.add("hidden");
+      } else {
+        valEl.textContent = fmtTime(val);
+        clrEl.classList.remove("hidden");
+      }
+    }
+
+    // =========================================================
+    // 7. ERRORS LIST & AUTO-BUILT READ_TEXT
+    // =========================================================
+    function autoBuildReadText() {
+      const outLines = parsedLines.map((lineWords, lIdx) => {
+        const tokens = [];
+        if (lIdx === 0) {
+          errors
+            .filter((e) => e.level === "word" && e.type === "زيادة" && e.after_word_index === -1)
+            .forEach((ins) => tokens.push(ins.observed || "[زيادة]"));
+        }
+        lineWords.forEach((w) => {
+          const wErrs = errors.filter((e) => e.level === "word" && e.word_index === w.idx);
+          const omitted = wErrs.some((e) => e.type === "حذف");
+          const sub = wErrs.find((e) => e.type === "إبدال");
+          const rep = wErrs.find((e) => e.type === "تكرار");
+
+          if (!omitted) {
+            const spoken = sub && sub.observed ? sub.observed : w.text;
+            tokens.push(spoken);
+            if (rep) tokens.push(rep.observed || spoken);
+          }
+
+          errors
+            .filter((e) => e.level === "word" && e.type === "زيادة" && e.after_word_index === w.idx)
+            .forEach((ins) => tokens.push(ins.observed || "[زيادة]"));
+        });
+        return tokens.join(" ");
+      });
+      return outLines.join("\n").trim();
+    }
+
+    $("read-text-input").addEventListener("input", () => { readTextDirty = true; });
+
+    function renderErrorsList() {
+      $("err-count").textContent = String(errors.length);
+      const box = $("err-list");
+      if (!errors.length) {
+        box.innerHTML = `<span style="color:var(--muted); font-size:0.86rem;">لا توجد أخطاء مسجّلة حتى الآن.</span>`;
+        return;
+      }
+      box.innerHTML = "";
+      errors.forEach((e) => {
+        const div = document.createElement("div");
+        div.className = "err-item";
+        const lvlPill = e.level === "letter"
+          ? `<span class="pill pill-blue">حرف</span>`
+          : `<span class="pill pill-amber">كلمة</span>`;
+        const obsHtml = e.observed ? `<span>← ${esc(e.observed)}</span>` : "";
+
+        const left = document.createElement("div");
+        left.className = "flex-wrap";
+        left.innerHTML = `${lvlPill} <strong>${esc(e.type)}</strong> <span>(${esc(e.target)})</span> ${obsHtml}`;
+
+        const right = document.createElement("div");
+        right.className = "flex-wrap";
+
+        if (e.timestamp !== null && e.timestamp !== undefined) {
+          const tsBtn = document.createElement("button");
+          tsBtn.type = "button";
+          tsBtn.className = "ts-jump";
+          tsBtn.textContent = fmtTime(e.timestamp);
+          tsBtn.title = "الانتقال إلى هذا الموضع في الصوت";
+          tsBtn.addEventListener("click", () => {
+            audioEl.currentTime = e.timestamp;
+            audioEl.play().catch(() => {});
+          });
+          right.appendChild(tsBtn);
+        }
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-danger btn-sm";
+        delBtn.textContent = "×";
+        delBtn.title = "حذف";
+        delBtn.addEventListener("click", () => {
+          errors = errors.filter((x) => x.id !== e.id);
+          readTextDirty = false;
+          renderAll();
+        });
+        right.appendChild(delBtn);
+
+        div.appendChild(left);
+        div.appendChild(right);
+        box.appendChild(div);
+      });
+    }
+
+    function renderAll() {
+      renderReferenceText();
+      renderErrorsList();
+      if (!readTextDirty) {
+        $("read-text-input").value = autoBuildReadText();
+      }
+    }
+
+    // =========================================================
+    // 8. CLIP FLAGS & SAVE / SKIP / EDIT PREVIOUS
+    // =========================================================
+    function syncClipFlagsUI() {
+      document.querySelectorAll("#clip-flag-btns .choice-btn").forEach((b) => {
+        const f = b.dataset.flag;
+        b.classList.remove("active-red", "active-amber");
+        if (clipFlags[f]) b.classList.add(f === "rejected" ? "active-red" : "active-amber");
+      });
+      $("reject-wrap").classList.toggle("hidden", !clipFlags.rejected);
+    }
+
+    document.querySelectorAll("#clip-flag-btns .choice-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        const f = b.dataset.flag;
+        clipFlags[f] = !clipFlags[f];
+        syncClipFlagsUI();
+      });
+    });
+
+    function updatePrevButton() {
+      $("btn-edit-prev").disabled = sessionHistory.length === 0;
+    }
+
+    async function saveAndNext() {
+      if (!currentClip || $("work-main").classList.contains("hidden")) return;
+      $("save-msg").classList.add("hidden");
+
+      const rejection_reason = $("reject-reason").value.trim();
+      if (clipFlags.rejected && !rejection_reason) {
+        $("reject-reason").focus();
+        return showNotice($("save-msg"), "notice-red", "يرجى كتابة سبب الرفض.");
+      }
+
+      const payload = {
+        action: "saveLabel",
+        label_id: editingLabelId || "",
+        recording_id: currentClip.recording_id,
+        text_id: currentClip.text_id,
+        reviewer: reviewerCode,
+        time: new Date().toISOString(),
+        clip_flags: { ...clipFlags, rejection_reason },
+        errors_json: errors,
+        read_text: $("read-text-input").value.trim(),
+        note: $("clip-note").value.trim()
+      };
+
+      $("btn-save-next").disabled = true;
+      let savedLabelId = editingLabelId;
+
+      try {
+        if (!demoMode) {
+          const data = await apiPost(payload);
+          if (!data.ok) throw new Error(data.message || data.error || "فشل الحفظ");
+          savedLabelId = data.label_id || savedLabelId;
+        }
+
+        sessionHistory.push({
+          clip: currentClip,
+          label_id: savedLabelId,
+          errors: errors.map((e) => ({ ...e })),
+          clipFlags: { ...clipFlags },
+          rejection_reason,
+          read_text: payload.read_text,
+          note: payload.note
+        });
+
+        if (!editingLabelId) {
+          reviewedCount++;
+          $("hdr-count").textContent = `تم تدقيق: ${reviewedCount}`;
+        }
+        updatePrevButton();
+        fetchNextClip();
+      } catch (err) {
+        backupLabelLocally(payload);
+        showNotice($("save-msg"), "notice-red", `تعذّر الإرسال للخادم (${err.message}). تم حفظ نسخة احتياطية محلياً.`);
+      } finally {
+        $("btn-save-next").disabled = false;
+      }
+    }
+
+    function editPrevious() {
+      if (!sessionHistory.length) return;
+      const prev = sessionHistory.pop();
+      updatePrevButton();
+      loadClip(prev.clip, prev);
+    }
+
+    $("btn-save-next").addEventListener("click", saveAndNext);
+    $("btn-skip").addEventListener("click", () => {
+      if (currentClip) skippedIds.add(currentClip.recording_id);
+      fetchNextClip();
+    });
+    $("btn-edit-prev").addEventListener("click", editPrevious);
+    $("btn-retry-clip").addEventListener("click", fetchNextClip);
+
+    // =========================================================
+    // 9. KEYBOARD SHORTCUTS (Disabled inside inputs/textareas/selects)
+    // =========================================================
+    document.addEventListener("keydown", (e) => {
+      if ($("screen-work").classList.contains("hidden") || $("work-main").classList.contains("hidden")) return;
+      const tag = (document.activeElement?.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key.toLowerCase() === "r" || e.key === "ق") {
+        e.preventDefault();
+        replay3();
+      } else if (e.key.toLowerCase() === "n" || e.key === "ى") {
+        e.preventDefault();
+        saveAndNext();
+      }
+    });
+
+    // Boot: prefill saved reviewer code
+    const savedCode = localStorage.getItem(LS_REV_KEY);
+    if (savedCode) $("login-code").value = savedCode;
+  </script>
+</body>
+</html>
