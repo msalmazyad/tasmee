@@ -6,7 +6,7 @@
   <title>أداة المراجعة اللغوية للتسجيلات العربية</title>
   <style>
     :root {
-      --bg: #f1f5f9;
+      --bg: #f4f6f8;
       --surface: #ffffff;
       --surface-alt: #f8fafc;
       --text: #0f172a;
@@ -88,7 +88,7 @@
     }
     .btn-sm { padding: 6px 11px; font-size: 0.82rem; }
 
-    input[type="text"], input[type="number"], select, textarea {
+    input[type="text"], input[type="email"], input[type="number"], select, textarea {
       font-family: var(--font-ui);
       width: 100%;
       padding: 9px 12px;
@@ -98,6 +98,7 @@
       background: #fff;
       color: var(--text);
     }
+    input[type="email"] { direction: ltr; text-align: left; }
     textarea { resize: vertical; line-height: 1.8; }
     input:focus, select:focus, textarea:focus {
       outline: none;
@@ -124,10 +125,6 @@
 
     /* Auth Screens */
     .auth-wrap { max-width: 490px; margin: 28px auto; }
-    .code-input {
-      direction: ltr; text-align: center; font-family: ui-monospace, Menlo, monospace;
-      font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; font-size: 1.05rem !important;
-    }
     .checkbox-row { display: flex; align-items: flex-start; gap: 8px; font-size: 0.9rem; margin: 12px 0; cursor: pointer; }
     .checkbox-row input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--primary); }
     .success-box {
@@ -138,16 +135,15 @@
       text-align: center;
       line-height: 1.9;
     }
-    .code-highlight {
+    .email-highlight {
       display: inline-block;
       background: #fff;
       border: 1px solid var(--primary-border);
       color: var(--primary);
       font-family: ui-monospace, Menlo, monospace;
-      font-weight: 800;
-      padding: 2px 10px;
+      font-weight: 700;
+      padding: 1px 10px;
       border-radius: 8px;
-      letter-spacing: 0.08em;
       direction: ltr;
     }
 
@@ -163,7 +159,6 @@
     .pill-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
     .pill-blue { background: var(--blue-bg); border-color: var(--blue-border); color: var(--blue-text); }
     .pill-red { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
-    .pill-green { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
 
     /* Sticky Audio Player */
     .audio-card {
@@ -181,8 +176,7 @@
     .time-txt { font-family: ui-monospace, Menlo, monospace; font-size: 0.82rem; font-weight: 700; direction: ltr; white-space: nowrap; }
     .shortcut-bar { margin-top: 7px; font-size: 0.78rem; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
 
-    /* Reference Text */
-    .meta-line { font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    /* Reference Text (NO metadata displayed) */
     .ref-box {
       background: #fafaf8;
       border: 1px solid var(--border-soft);
@@ -269,7 +263,7 @@
     }
 
     .chip-sm {
-      padding: 4px 10px; font-size: 0.88rem; border-radius: 8px;
+      padding: 4px 10px; font-size: 0.86rem; border-radius: 8px;
       background: var(--surface-alt); border: 1px solid var(--border); color: var(--text);
     }
     .chip-sm.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
@@ -282,7 +276,7 @@
       border: 1px solid var(--border-soft); font-size: 0.84rem;
     }
 
-    /* Errors List */
+    /* Errors List & JSON Drawer */
     .err-item {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
       padding: 8px 10px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm);
@@ -294,21 +288,36 @@
       padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
     }
     .ts-jump:hover { background: #dbeafe; }
-  </style>
+    .json-drawer {
+      margin-top: 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.78rem;
+      direction: ltr;
+      text-align: left;
+      overflow-x: auto;
+      max-height: 280px;
+      white-space: pre;
+    }
+    .punct { color: #64748b; font-size: 1.6rem; padding: 0 2px; user-select: none; pointer-events: none; }
+</style>
 </head>
 <body>
   <div class="app">
-    <!-- ==================== SCREEN 1: LOGIN ==================== -->
+    <!-- ==================== SCREEN 1A: EMAIL LOGIN ==================== -->
     <section id="screen-login" class="auth-wrap">
       <div class="card">
         <h1 style="text-align:center; margin-bottom:16px;">دخول المدقق</h1>
         <div class="field">
-          <label for="login-code">رمزك</label>
-          <input type="text" id="login-code" class="code-input" placeholder="REV-XXXXXX" autocomplete="off" />
+          <label for="login-email">البريد الإلكتروني</label>
+          <input type="email" id="login-email" placeholder="name@example.com" autocomplete="email" />
         </div>
         <button type="button" class="btn-primary" id="btn-login" style="width:100%; padding:11px;">دخول</button>
         <div id="login-msg" class="notice hidden"></div>
-        <button type="button" class="btn-link" id="link-to-register">ليس لديك رمز؟ سجّل الآن</button>
+        <button type="button" class="btn-link" id="link-to-register">ليس لديك حساب؟ سجّل الآن</button>
         <hr style="border:none; border-top:1px solid var(--border-soft); margin:16px 0 12px;" />
         <button type="button" class="btn-secondary" id="btn-demo" style="width:100%; font-size:0.88rem;">
           معاينة تجريبية بدون خادم
@@ -316,12 +325,16 @@
       </div>
     </section>
 
-    <!-- ==================== SCREEN 2: REGISTRATION ==================== -->
+    <!-- ==================== SCREEN 1B: EMAIL REGISTRATION ==================== -->
     <section id="screen-register" class="auth-wrap hidden">
       <div class="card">
         <h1 style="text-align:center; margin-bottom:16px;">تسجيل مدقق جديد</h1>
 
         <div id="reg-form-wrap">
+          <div class="field">
+            <label for="reg-email">البريد الإلكتروني *</label>
+            <input type="email" id="reg-email" placeholder="name@example.com" autocomplete="email" />
+          </div>
           <div class="field">
             <label for="reg-alias">اسم مستعار *</label>
             <input type="text" id="reg-alias" placeholder="مثال: أبو الفضل" />
@@ -356,27 +369,19 @@
               <option value="أخرى">أخرى</option>
             </select>
           </div>
-          <div class="field">
-            <label for="reg-speaker">رمز المتحدث إن شاركت سابقاً (اختياري)</label>
-            <input type="text" id="reg-speaker" class="code-input" placeholder="مثال: K7M4P9" autocomplete="off" />
-            <div class="hint">لتجنب مراجعة تسجيلاتك</div>
-          </div>
           <label class="checkbox-row">
             <input type="checkbox" id="reg-consent" />
             <span>أوافق على المشاركة في المراجعة</span>
           </label>
           <button type="button" class="btn-primary" id="btn-register" style="width:100%; padding:11px;" disabled>سجّلني</button>
           <div id="reg-msg" class="notice hidden"></div>
-          <button type="button" class="btn-link" id="link-to-login">لديك رمز؟ دخول المدقق</button>
+          <button type="button" class="btn-link" id="link-to-login">لديك حساب بالفعل؟ تسجيل الدخول</button>
         </div>
 
         <div id="reg-success-wrap" class="hidden">
           <div class="success-box">
-            <div id="reg-success-text" style="font-size:1.05rem; margin-bottom:14px;"></div>
-            <div class="flex-wrap" style="justify-content:center;">
-              <button type="button" class="btn-outline btn-sm" id="btn-copy-rev">نسخ الرمز</button>
-              <button type="button" class="btn-primary btn-sm" id="btn-success-login">الانتقال للدخول</button>
-            </div>
+            <div id="reg-success-text" style="font-size:1.02rem; margin-bottom:14px;"></div>
+            <button type="button" class="btn-primary btn-sm" id="btn-success-login">العودة لتسجيل الدخول</button>
           </div>
           <div id="reg-demo-hint" class="notice notice-amber hidden"></div>
         </div>
@@ -388,23 +393,26 @@
       <div class="card" style="text-align:center; padding:32px 18px;">
         <h2 style="color:var(--primary); font-size:1.18rem; margin-bottom:18px;">لا توجد تسجيلات للمراجعة الآن، شكراً لك</h2>
         <div class="flex-wrap" style="justify-content:center;">
-          <button type="button" class="btn-primary" id="btn-empty-refresh">تحديث القائمة</button>
+          <button type="button" class="btn-primary" id="btn-empty-refresh">تحديث</button>
           <button type="button" class="btn-outline hidden" id="btn-empty-edit-prev">تعديل السابق</button>
-          <button type="button" class="btn-secondary" id="btn-empty-logout">خروج</button>
+          <button type="button" class="btn-secondary" id="btn-empty-logout">تسجيل خروج</button>
         </div>
       </div>
     </section>
 
-    <!-- ==================== SCREEN 4: LABELING WORKSPACE ==================== -->
+    <!-- ==================== SCREEN 2: LABELING WORKSPACE ==================== -->
     <section id="screen-work" class="hidden">
-      <!-- Top Bar -->
+      <!-- Top Header Bar -->
       <div class="card flex-between" style="padding:10px 14px;">
         <div class="flex-wrap">
-          <span class="pill pill-teal"><strong id="hdr-code" dir="ltr"></strong></span>
+          <span class="pill pill-teal"><strong id="hdr-reviewer"></strong></span>
           <span class="pill" id="hdr-count">تم تدقيق: 0</span>
           <span class="pill pill-amber hidden" id="hdr-demo-badge">وضع المعاينة التجريبية</span>
         </div>
-        <button type="button" class="btn-secondary btn-sm" id="btn-logout">خروج</button>
+        <div class="flex-wrap">
+          <button type="button" class="btn-outline btn-sm" id="btn-edit-prev" disabled>تعديل السابق</button>
+          <button type="button" class="btn-secondary btn-sm" id="btn-logout">تسجيل خروج</button>
+        </div>
       </div>
 
       <!-- Loading / Error -->
@@ -424,6 +432,7 @@
           <div class="audio-row">
             <button type="button" class="btn-primary btn-sm" id="btn-play" style="min-width:96px;">تشغيل</button>
             <button type="button" class="btn-secondary btn-sm" id="btn-replay3">-3 ث</button>
+            <button type="button" class="btn-secondary btn-sm" id="btn-fwd3">+3 ث</button>
             <div class="speed-group">
               <button type="button" class="speed-btn" data-spd="0.75">0.75x</button>
               <button type="button" class="speed-btn active" data-spd="1">1x</button>
@@ -440,10 +449,12 @@
           </div>
         </div>
 
-        <!-- Reference Text Card -->
+        <!-- Reference Text Card (NO era/genre/author/source shown) -->
         <div class="card">
-          <div id="meta-line" class="meta-line"></div>
-          <div class="hint" style="margin:0 0 10px;">اضغط على أي كلمة لتسجيل خطأ فيها أو في حروفها، أو على (+) لإضافة كلمة زائدة.</div>
+          <div class="flex-between" style="margin-bottom:8px;">
+            <span class="hint" style="margin:0;">اضغط على أي كلمة لتسجيل خطأ فيها أو في حروفها، أو على (+) لإضافة كلمة زائدة.</span>
+            <span class="pill pill-amber hidden" id="editing-badge">تعديل التقييم السابق</span>
+          </div>
           <div id="ref-box" class="ref-box"></div>
 
           <!-- Inline Panel: Insertion (+ slot) -->
@@ -457,12 +468,12 @@
               <input type="text" id="gp-word-input" placeholder="اكتب الكلمة التي أضافها القارئ..." />
             </div>
             <div class="ts-row">
-              <button type="button" class="btn-outline btn-sm" id="gp-ts-btn">وقت الصوت</button>
+              <button type="button" class="btn-outline btn-sm" id="gp-ts-btn">التقاط الوقت</button>
               <span id="gp-ts-val" class="time-txt" style="color:var(--muted);">—</span>
               <button type="button" class="btn-secondary btn-sm hidden" id="gp-ts-clear">مسح الوقت</button>
             </div>
             <div class="flex-wrap">
-              <button type="button" class="btn-primary btn-sm" id="gp-save">تسجيل الخطأ</button>
+              <button type="button" class="btn-primary btn-sm" id="gp-save">إضافة الخطأ</button>
               <button type="button" class="btn-secondary btn-sm" id="gp-cancel">إغلاق</button>
             </div>
           </div>
@@ -493,13 +504,17 @@
                 <label id="wp-detail-label" for="wp-detail-input">ماذا قرأ؟</label>
                 <input type="text" id="wp-detail-input" placeholder="" />
               </div>
+              <div class="field" style="margin-bottom:8px;">
+                <label for="wp-note-input">ملاحظة (اختياري)</label>
+                <input type="text" id="wp-note-input" placeholder="تفصيل إضافي إن وجد..." />
+              </div>
               <div class="ts-row">
                 <button type="button" class="btn-outline btn-sm" id="wp-ts-btn">التقاط الوقت</button>
                 <span id="wp-ts-val" class="time-txt" style="color:var(--muted);">—</span>
                 <button type="button" class="btn-secondary btn-sm hidden" id="wp-ts-clear">مسح الوقت</button>
               </div>
               <div class="flex-wrap">
-                <button type="button" class="btn-primary btn-sm" id="wp-save">تسجيل الخطأ</button>
+                <button type="button" class="btn-primary btn-sm" id="wp-save">إضافة الخطأ</button>
                 <button type="button" class="btn-secondary btn-sm" id="wp-cancel">إغلاق</button>
               </div>
             </div>
@@ -518,7 +533,7 @@
                   <button type="button" class="choice-btn" data-ltype="إبدال حرف">إبدال حرف</button>
                   <button type="button" class="choice-btn" data-ltype="حذف حرف">حذف حرف</button>
                   <button type="button" class="choice-btn" data-ltype="زيادة حرف">زيادة حرف</button>
-                  <button type="button" class="choice-btn" data-ltype="خطأ نطق">خطأ نطق</button>
+                  <button type="button" class="choice-btn" data-ltype="خطأ مخرج أو صفة">خطأ مخرج أو صفة</button>
                 </div>
 
                 <!-- Sub-control: Haraka Picker -->
@@ -536,7 +551,7 @@
 
                 <!-- Sub-control: Pronunciation Subtypes -->
                 <div id="le-pron-wrap" class="field hidden" style="margin-bottom:8px;">
-                  <label>نوع خطأ النطق</label>
+                  <label>نوع خطأ المخرج أو الصفة</label>
                   <div class="flex-wrap" id="pron-chips" style="margin-bottom:6px;"></div>
                   <input type="text" id="le-pron-detail" placeholder="تفصيل إضافي (اختياري)..." />
                 </div>
@@ -547,7 +562,7 @@
                   <button type="button" class="btn-secondary btn-sm hidden" id="le-ts-clear">مسح الوقت</button>
                 </div>
                 <div class="flex-wrap">
-                  <button type="button" class="btn-primary btn-sm" id="le-save">تسجيل خطأ الحرف</button>
+                  <button type="button" class="btn-primary btn-sm" id="le-save">إضافة خطأ الحرف</button>
                   <button type="button" class="btn-secondary btn-sm" id="le-cancel">إغلاق</button>
                 </div>
               </div>
@@ -565,18 +580,18 @@
             <span style="color:var(--muted); font-size:0.86rem;">لا توجد أخطاء مسجّلة حتى الآن.</span>
           </div>
           <div class="field" style="margin-bottom:0;">
-            <label for="read-text-input">النص كما قُرئ</label>
+            <label for="read-text-input">النص المقروء (read_text)</label>
             <textarea id="read-text-input" rows="2" style="font-family:var(--font-ar); font-size:1.25rem;"></textarea>
           </div>
         </div>
 
-        <!-- Clip-Level Flags (No Fluency, No Confidence) -->
+        <!-- Clip-Level Flags (NO fluency, NO confidence) -->
         <div class="card">
           <h2>حالة المقطع</h2>
           <div class="flex-wrap" id="clip-flag-btns" style="margin-bottom:12px;">
-            <button type="button" class="choice-btn" data-flag="unclear_reading">غير واضح</button>
+            <button type="button" class="choice-btn" data-flag="unclear_reading">قراءة غير واضحة</button>
             <button type="button" class="choice-btn" data-flag="background_noise">ضوضاء</button>
-            <button type="button" class="choice-btn" data-flag="audio_cutoff">مقطوع</button>
+            <button type="button" class="choice-btn" data-flag="audio_cutoff">صوت مقطوع</button>
             <button type="button" class="choice-btn" data-flag="wrong_text">قرأ نصاً آخر</button>
             <button type="button" class="choice-btn" data-flag="rejected">رفض المقطع</button>
           </div>
@@ -585,19 +600,22 @@
             <input type="text" id="reject-reason" placeholder="اكتب سبب رفض المقطع..." />
           </div>
           <div class="field" style="margin-bottom:0;">
-            <label for="clip-note">ملاحظة (اختياري)</label>
-            <input type="text" id="clip-note" placeholder="أي ملاحظة إضافية حول التسجيل..." />
+            <label for="clip-note">ملاحظة اختيارية</label>
+            <textarea id="clip-note" rows="2" placeholder="أي ملاحظة إضافية حول التسجيل..."></textarea>
           </div>
         </div>
 
-        <!-- Bottom Action Bar -->
+        <!-- Footer Action Bar -->
         <div class="card">
-          <div class="flex-wrap">
-            <button type="button" class="btn-primary" id="btn-save-next" style="padding:10px 22px;">حفظ والتالي</button>
-            <button type="button" class="btn-secondary" id="btn-skip">تخطي</button>
-            <button type="button" class="btn-outline" id="btn-edit-prev" disabled>تعديل السابق</button>
+          <div class="flex-between">
+            <div class="flex-wrap">
+              <button type="button" class="btn-primary" id="btn-save-next" style="padding:10px 22px;">حفظ والتالي</button>
+              <button type="button" class="btn-secondary" id="btn-skip">تخطي</button>
+            </div>
+            <button type="button" class="btn-outline btn-sm" id="btn-toggle-json">معاينة JSON</button>
           </div>
           <div id="save-msg" class="notice hidden"></div>
+          <pre id="json-drawer" class="json-drawer hidden"></pre>
         </div>
       </div>
     </section>
@@ -608,30 +626,29 @@
     // 1. CONFIGURATION & CONSTANTS
     // =========================================================
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwf3jSnr1FbMRVCjnulWufzZSBXGP-_BGX1NWFd0C3Gqn-mnimVItX0EKSC12YHFX0/exec";
-    const LS_REV_KEY = "tasmee_reviewer_code";
-    const LS_BACKUP_KEY = "tasmee_pending_labels_v1";
+    const LS_EMAIL_KEY = "tasmee_reviewer_email";
+    const LS_BACKUP_KEY = "tasmee_pending_labels_v2";
 
     const HARAKA_OPTIONS = [
-      "فتحة َ", "ضمة ُ", "كسرة ِ", "سكون ْ", "شدة ّ",
-      "تنوين فتح ً", "تنوين ضم ٌ", "تنوين كسر ٍ", "أخرى"
+      "فتحة", "ضمة", "كسرة", "سكون", "تنوين فتح", "تنوين ضم", "تنوين كسر", "شدة", "بدون حركة"
     ];
-    const CONFUSION_LETTERS = ["ت", "ط", "س", "ص", "د", "ض", "ذ", "ظ", "ز", "ق", "ك", "ح", "هـ", "ع", "أ"];
-    const PRON_SUBTYPES = ["مخرج الحرف", "تفخيم أو ترقيق", "مدّ أو قصر", "إدغام أو إخفاء", "صفة أخرى"];
+    const CONFUSION_LETTERS = ["ذ", "ز", "ظ", "ض", "د", "ث", "س", "ص", "ق", "ك", "ح", "ه"];
+    const PRON_SUBTYPES = ["تفخيم/ترقيق", "إخراج اللسان", "همس/جهر", "قلقلة", "مد", "أخرى"];
 
     const DEMO_CLIPS = [
       {
-        recording_id: "REC-DEMO01", text_id: "P01", era: "الجاهلي", genre: "شعر (معلقات)",
+        recording_id: "REC-DEMO01", text_id: "P01", era: "الجاهلي", genre: "شعر",
         author: "امرؤ القيس", duration: 7.5, file_id: "DEMO1",
         text: "قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ\nبِسِقْطِ اللِّوَى بَيْنَ الدَّخُولِ فَحَوْمَلِ"
       },
       {
         recording_id: "REC-DEMO02", text_id: "P18", era: "صدر الإسلام", genre: "حديث",
-        author: "عمر بن الخطاب / الإمام النووي", duration: 6.2, file_id: "DEMO2",
+        author: "عمر بن الخطاب", duration: 6.2, file_id: "DEMO2",
         text: "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى."
       },
       {
-        recording_id: "REC-DEMO03", text_id: "P31", era: "العباسي", genre: "سجع (مقامات)",
-        author: "القاسم بن علي الحريري", duration: 8.0, file_id: "DEMO3",
+        recording_id: "REC-DEMO03", text_id: "P31", era: "العباسي", genre: "سجع",
+        author: "الحريري", duration: 8.0, file_id: "DEMO3",
         text: "حَكَى الحَارِثُ بْنُ هَمَّامٍ قَالَ: ظَعَنْتُ إِلَى دِمْيَاطَ عَامَ هِيَاطٍ وَمِيَاطٍ."
       }
     ];
@@ -642,7 +659,9 @@
     const $ = (id) => document.getElementById(id);
     const audioEl = $("audio-el");
 
-    let reviewerCode = "";
+    let reviewerEmail = "";
+    let reviewerId = "";
+    let reviewerAlias = "";
     let demoMode = false;
     let demoCursor = 0;
     let reviewedCount = 0;
@@ -651,9 +670,9 @@
 
     let currentClip = null;
     let editingLabelId = "";
-    let parsedLines = []; // [[{idx, text}, ...], ...]
-    let flatWords = [];   // [{idx, text}]
-    let errors = [];      // Logged errors array
+    let parsedLines = [];
+    let flatWords = [];
+    let errors = [];
     let readTextDirty = false;
 
     let clipFlags = {
@@ -661,7 +680,6 @@
       audio_cutoff: false, wrong_text: false, rejected: false
     };
 
-    // Active panel state
     let activeWordIdx = null;
     let activeGapIdx = null;
     let selectedWordType = "إبدال";
@@ -677,7 +695,7 @@
 
     let audioFallbackTried = false;
     let activeBlobUrl = null;
-    let lastRegisteredCode = "";
+    let lastRegisteredEmail = "";
 
     // =========================================================
     // 3. UTILITIES
@@ -698,6 +716,10 @@
       return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
+    function isValidEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
     function fmtTime(sec) {
       if (!Number.isFinite(sec) || sec < 0) return "00:00.0";
       const m = Math.floor(sec / 60);
@@ -706,19 +728,8 @@
       return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${d}`;
     }
 
-    function copyText(text, btn) {
-      const ta = document.createElement("textarea");
-      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-      document.body.appendChild(ta); ta.select();
-      const orig = btn.textContent;
-      try { document.execCommand("copy"); btn.textContent = "تم النسخ ✓"; } catch { btn.textContent = "تعذّر النسخ"; }
-      document.body.removeChild(ta);
-      setTimeout(() => (btn.textContent = orig), 1400);
-    }
-
-    // Split Arabic word into accurate grapheme clusters (base letter + combining diacritics)
     function splitArabicClusters(word) {
-      const combiningRe = /[\u064B-\u065F\u0670\u06D6-\u06ED]/;
+      const combiningRe = /[\u064B-\u065F\u0670]/;
       const clusters = [];
       for (const ch of Array.from(word)) {
         if (combiningRe.test(ch) && clusters.length > 0) {
@@ -776,7 +787,7 @@
     }
 
     // =========================================================
-    // 4. LOGIN & REGISTRATION
+    // 4. EMAIL LOGIN & REGISTRATION
     // =========================================================
     $("link-to-register").addEventListener("click", () => {
       $("reg-form-wrap").classList.remove("hidden");
@@ -787,7 +798,7 @@
 
     $("link-to-login").addEventListener("click", () => showScreen("screen-login"));
     $("btn-success-login").addEventListener("click", () => {
-      if (lastRegisteredCode) $("login-code").value = lastRegisteredCode;
+      if (lastRegisteredEmail) $("login-email").value = lastRegisteredEmail;
       showScreen("screen-login");
     });
 
@@ -796,27 +807,32 @@
     });
 
     $("btn-login").addEventListener("click", async () => {
-      const code = $("login-code").value.trim().toUpperCase();
+      const email = $("login-email").value.trim().toLowerCase();
       $("login-msg").classList.add("hidden");
-      if (!code) return showNotice($("login-msg"), "notice-red", "يرجى إدخال رمزك.");
+      if (!email || !isValidEmail(email)) {
+        return showNotice($("login-msg"), "notice-red", "يرجى إدخال بريد إلكتروني صحيح.");
+      }
       if (!SCRIPT_URL || SCRIPT_URL === "PASTE_APPS_SCRIPT_URL") {
         return showNotice($("login-msg"), "notice-amber", "لم يتم ضبط رابط الخادم بعد. يمكنك تجربة «معاينة تجريبية بدون خادم».");
       }
 
       $("btn-login").disabled = true;
       try {
-        const data = await apiGet({ action: "reviewerStatus", reviewer: code });
+        const data = await apiGet({ action: "reviewerStatus", email });
         if (!data.ok) {
-          if (data.error === "REVIEWER_NOT_APPROVED") {
-            return showNotice($("login-msg"), "notice-amber", "حسابك بانتظار التفعيل، وسنفعّله قريباً.");
+          if (data.error === "NOT_FOUND" || data.error === "REVIEWER_NOT_FOUND") {
+            return showNotice($("login-msg"), "notice-red", "هذا البريد الإلكتروني غير مسجّل. يرجى التسجيل أولاً.");
           }
-          return showNotice($("login-msg"), "notice-red", data.message || "الرمز غير موجود.");
+          if (data.error === "REVIEWER_NOT_APPROVED") {
+            return showNotice($("login-msg"), "notice-amber", "حسابك بانتظار موافقة المشرف. حاول مرة أخرى لاحقاً.");
+          }
+          return showNotice($("login-msg"), "notice-red", data.message || "تعذّر تسجيل الدخول.");
         }
-        localStorage.setItem(LS_REV_KEY, data.reviewer_code);
+        localStorage.setItem(LS_EMAIL_KEY, email);
         if (!data.approved) {
-          return showNotice($("login-msg"), "notice-amber", "حسابك بانتظار التفعيل، وسنفعّله قريباً.");
+          return showNotice($("login-msg"), "notice-amber", "حسابك بانتظار موافقة المشرف. حاول مرة أخرى لاحقاً.");
         }
-        enterWorkspace(data.reviewer_code, false);
+        enterWorkspace(email, data.reviewer_id || "", data.alias || "", false);
       } catch (err) {
         showNotice($("login-msg"), "notice-red", `تعذّر الاتصال بالخادم: ${err.message}`);
       } finally {
@@ -825,20 +841,20 @@
     });
 
     $("btn-register").addEventListener("click", async () => {
+      const email = $("reg-email").value.trim().toLowerCase();
       const alias = $("reg-alias").value.trim();
       const qualification = $("reg-qual").value;
       const years_experience = Number($("reg-years").value || 0);
       const native_dialect = $("reg-dialect").value;
-      const speaker_code = $("reg-speaker").value.trim().toUpperCase();
       const consent = $("reg-consent").checked;
 
       $("reg-msg").classList.add("hidden");
+      if (!email || !isValidEmail(email)) return showNotice($("reg-msg"), "notice-red", "يرجى إدخال بريد إلكتروني صحيح.");
       if (!alias) return showNotice($("reg-msg"), "notice-red", "يرجى إدخال اسم مستعار.");
       if (!consent) return showNotice($("reg-msg"), "notice-red", "يجب الموافقة على المشاركة في المراجعة.");
 
       if (!SCRIPT_URL || SCRIPT_URL === "PASTE_APPS_SCRIPT_URL") {
-        const simCode = "REV-DEMO" + Math.floor(10 + Math.random() * 89);
-        showRegistrationSuccess(simCode, true);
+        showRegistrationSuccess(email, true);
         return;
       }
 
@@ -846,10 +862,10 @@
       try {
         const data = await apiPost({
           action: "registerReviewer",
-          alias, qualification, years_experience, native_dialect, speaker_code, consent: true
+          email, alias, qualification, years_experience, native_dialect, consent: true
         });
         if (!data.ok) return showNotice($("reg-msg"), "notice-red", data.message || "تعذّر إتمام التسجيل.");
-        showRegistrationSuccess(data.reviewer_code, false);
+        showRegistrationSuccess(email, false);
       } catch (err) {
         showNotice($("reg-msg"), "notice-red", `تعذّر الاتصال بالخادم: ${err.message}`);
       } finally {
@@ -857,35 +873,35 @@
       }
     });
 
-    function showRegistrationSuccess(code, isDemoSim) {
-      lastRegisteredCode = code;
-      localStorage.setItem(LS_REV_KEY, code);
-      $("login-code").value = code;
+    function showRegistrationSuccess(email, isDemoSim) {
+      lastRegisteredEmail = email;
+      localStorage.setItem(LS_EMAIL_KEY, email);
+      $("login-email").value = email;
       $("reg-success-text").innerHTML =
-        `رمزك هو: <span class="code-highlight">${esc(code)}</span> احفظه، وسنفعّل حسابك قريباً.`;
+        `تم تسجيل طلبك بالبريد الإلكتروني: <span class="email-highlight">${esc(email)}</span> — تم إشعار المشرف، وسنفعّل حسابك قريباً.`;
       $("reg-form-wrap").classList.add("hidden");
       $("reg-success-wrap").classList.remove("hidden");
       if (isDemoSim) {
-        showNotice($("reg-demo-hint"), "notice-amber", "ملاحظة: رابط الخادم غير مضبوط بعد، هذا رمز تجريبي للمعاينة.");
+        showNotice($("reg-demo-hint"), "notice-amber", "ملاحظة: رابط الخادم غير مضبوط بعد، هذه معاينة محلية لرسالة التسجيل.");
       } else {
         $("reg-demo-hint").classList.add("hidden");
       }
     }
-
-    $("btn-copy-rev").addEventListener("click", () => copyText(lastRegisteredCode, $("btn-copy-rev")));
 
     $("btn-demo").addEventListener("click", () => {
       demoCursor = 0;
       skippedIds.clear();
       sessionHistory = [];
       reviewedCount = 0;
-      enterWorkspace("REV-DEMO01", true);
+      enterWorkspace("demo@example.com", "REV-DEMO01", "مدقق تجريبي", true);
     });
 
-    function enterWorkspace(code, isDemo) {
-      reviewerCode = code;
+    function enterWorkspace(email, revId, alias, isDemo) {
+      reviewerEmail = email;
+      reviewerId = revId;
+      reviewerAlias = alias;
       demoMode = isDemo;
-      $("hdr-code").textContent = code;
+      $("hdr-reviewer").textContent = alias ? `${alias} (${email})` : email;
       $("hdr-count").textContent = `تم تدقيق: ${reviewedCount}`;
       $("hdr-demo-badge").classList.toggle("hidden", !isDemo);
       showScreen("screen-work");
@@ -921,10 +937,7 @@
       if (demoMode) {
         setTimeout(() => {
           const next = DEMO_CLIPS.find((c, i) => i >= demoCursor && !skippedIds.has(c.recording_id));
-          if (!next) {
-            showEmptyScreen();
-            return;
-          }
+          if (!next) { showEmptyScreen(); return; }
           demoCursor = DEMO_CLIPS.indexOf(next) + 1;
           loadClip({ ...next, audio_url: buildDemoWavUrl(next.duration, 165 + demoCursor * 18) });
         }, 120);
@@ -932,21 +945,19 @@
       }
 
       try {
-        const params = { action: "nextClip", reviewer: reviewerCode };
+        const params = { action: "nextClip", email: reviewerEmail };
         if (skippedIds.size > 0) params.skip = Array.from(skippedIds).join(",");
         const data = await apiGet(params);
         if (!data.ok) {
           if (data.error === "REVIEWER_NOT_APPROVED") {
             showScreen("screen-login");
-            showNotice($("login-msg"), "notice-amber", "حسابك بانتظار التفعيل، وسنفعّله قريباً.");
+            showNotice($("login-msg"), "notice-amber", "حسابك بانتظار موافقة المشرف. حاول مرة أخرى لاحقاً.");
             return;
           }
           throw new Error(data.message || data.error || "خطأ في الخادم");
         }
-        if (data.done) {
-          showEmptyScreen();
-          return;
-        }
+        if (data.reviewer_id) reviewerId = data.reviewer_id;
+        if (data.done) { showEmptyScreen(); return; }
         loadClip(data);
       } catch (err) {
         $("work-loading").classList.add("hidden");
@@ -965,7 +976,7 @@
       currentClip = clip;
       audioFallbackTried = false;
       editingLabelId = restored ? (restored.label_id || "") : "";
-      const isEditing = Boolean(restored);
+      $("editing-badge").classList.toggle("hidden", !restored);
 
       const lines = String(clip.text || "").split(/\r?\n/);
       parsedLines = [];
@@ -973,10 +984,21 @@
       let wIdx = 0;
       lines.forEach((line) => {
         const ws = line.trim().split(/\s+/).filter(Boolean);
-        const objs = ws.map((t) => {
-          const o = { idx: wIdx++, text: t };
+        const objs = [];
+        let pendingPre = "";
+        ws.forEach((t) => {
+          const core = t.replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+          if (!core) {
+            if (objs.length) objs[objs.length - 1].post = (objs[objs.length - 1].post || "") + " " + t;
+            else pendingPre += t + " ";
+            return;
+          }
+          const pre = (t.match(/^[^\p{L}\p{M}\p{N}]+/u) || [""])[0];
+          const post = (t.match(/[^\p{L}\p{M}\p{N}]+$/u) || [""])[0];
+          const o = { idx: wIdx++, text: core, pre: pendingPre + pre, post: post };
+          pendingPre = "";
           flatWords.push(o);
-          return o;
+          objs.push(o);
         });
         parsedLines.push(objs);
       });
@@ -993,16 +1015,6 @@
       if (restored) $("read-text-input").value = restored.read_text || "";
 
       closePanels();
-
-      // Metadata header
-      const metaHtml = [];
-      if (clip.era) metaHtml.push(`<span class="pill">${esc(clip.era)}</span>`);
-      if (clip.genre) metaHtml.push(`<span class="pill">${esc(clip.genre)}</span>`);
-      if (clip.author) metaHtml.push(`<span class="pill">${esc(clip.author)}</span>`);
-      if (clip.text_id) metaHtml.push(`<span class="pill" dir="ltr">${esc(clip.text_id)}</span>`);
-      if (isEditing) metaHtml.push(`<span class="pill pill-amber">تعديل التقييم السابق</span>`);
-      $("meta-line").innerHTML = metaHtml.join("");
-
       syncClipFlagsUI();
       renderAll();
       updatePrevButton();
@@ -1071,9 +1083,11 @@
 
     function togglePlay() { audioEl.paused ? audioEl.play().catch(() => {}) : audioEl.pause(); }
     function replay3() { audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - 3); }
+    function forward3() { audioEl.currentTime = Math.min(audioEl.duration || 0, (audioEl.currentTime || 0) + 3); }
 
     $("btn-play").addEventListener("click", togglePlay);
     $("btn-replay3").addEventListener("click", replay3);
+    $("btn-fwd3").addEventListener("click", forward3);
     $("scrubber").addEventListener("input", (e) => (audioEl.currentTime = Number(e.target.value)));
     document.querySelectorAll(".speed-btn").forEach((b) => {
       b.addEventListener("click", () => {
@@ -1124,7 +1138,9 @@
           }
 
           btn.addEventListener("click", () => openWordPanel(w.idx));
+          if (w.pre) { const ps = document.createElement("span"); ps.className = "punct"; ps.textContent = w.pre; row.appendChild(ps); }
           row.appendChild(btn);
+          if (w.post) { const pp = document.createElement("span"); pp.className = "punct"; pp.textContent = w.post; row.appendChild(pp); }
           row.appendChild(makeGapSlot(w.idx));
         });
 
@@ -1155,7 +1171,6 @@
       return wrap;
     }
 
-    // --- Gap Insertion Panel ---
     function openGapPanel(afterIdx) {
       activeGapIdx = afterIdx;
       activeWordIdx = null;
@@ -1192,7 +1207,6 @@
       renderAll();
     });
 
-    // --- Word & Letter Panel ---
     function openWordPanel(wIdx) {
       activeWordIdx = wIdx;
       activeGapIdx = null;
@@ -1206,6 +1220,7 @@
       switchPanelTab("word");
       selectWordType("إبدال");
       $("wp-detail-input").value = "";
+      $("wp-note-input").value = "";
       wordTs = null;
       updateTsUI("wp", null);
 
@@ -1260,6 +1275,7 @@
       if (activeWordIdx === null) return;
       const w = flatWords[activeWordIdx];
       const observed = $("wp-detail-wrap").classList.contains("hidden") ? "" : $("wp-detail-input").value.trim();
+      const note = $("wp-note-input").value.trim();
       errors.push({
         id: "E" + Date.now() + Math.random().toString(36).slice(2, 5),
         level: "word",
@@ -1267,6 +1283,7 @@
         word_index: w.idx,
         target: w.text,
         observed,
+        note,
         timestamp: wordTs
       });
       readTextDirty = false;
@@ -1274,7 +1291,6 @@
       renderAll();
     });
 
-    // --- Letter / Haraka Tab ---
     function renderLetterGrid() {
       const grid = $("letter-grid");
       grid.innerHTML = "";
@@ -1315,7 +1331,7 @@
       });
       $("le-haraka-wrap").classList.toggle("hidden", type !== "خطأ حركة");
       $("le-char-wrap").classList.toggle("hidden", type !== "إبدال حرف" && type !== "زيادة حرف");
-      $("le-pron-wrap").classList.toggle("hidden", type !== "خطأ نطق");
+      $("le-pron-wrap").classList.toggle("hidden", type !== "خطأ مخرج أو صفة");
 
       if (type === "إبدال حرف") {
         $("le-char-label").textContent = "الحرف المقروء";
@@ -1375,7 +1391,7 @@
       let observed = "";
       if (selectedLetterType === "خطأ حركة") observed = selectedHaraka;
       else if (selectedLetterType === "إبدال حرف" || selectedLetterType === "زيادة حرف") observed = $("le-char-input").value.trim();
-      else if (selectedLetterType === "خطأ نطق") {
+      else if (selectedLetterType === "خطأ مخرج أو صفة") {
         const det = $("le-pron-detail").value.trim();
         observed = [selectedPronSubtype, det].filter(Boolean).join(" — ");
       }
@@ -1407,7 +1423,7 @@
     }
 
     // =========================================================
-    // 7. ERRORS LIST & AUTO-BUILT READ_TEXT
+    // 7. ERRORS LIST, AUTO-BUILT READ_TEXT & JSON PREVIEW
     // =========================================================
     function autoBuildReadText() {
       const outLines = parsedLines.map((lineWords, lIdx) => {
@@ -1438,7 +1454,7 @@
       return outLines.join("\n").trim();
     }
 
-    $("read-text-input").addEventListener("input", () => { readTextDirty = true; });
+    $("read-text-input").addEventListener("input", () => { readTextDirty = true; refreshJsonDrawer(); });
 
     function renderErrorsList() {
       $("err-count").textContent = String(errors.length);
@@ -1455,10 +1471,11 @@
           ? `<span class="pill pill-blue">حرف</span>`
           : `<span class="pill pill-amber">كلمة</span>`;
         const obsHtml = e.observed ? `<span>← ${esc(e.observed)}</span>` : "";
+        const noteHtml = e.note ? `<span style="color:var(--muted);">(${esc(e.note)})</span>` : "";
 
         const left = document.createElement("div");
         left.className = "flex-wrap";
-        left.innerHTML = `${lvlPill} <strong>${esc(e.type)}</strong> <span>(${esc(e.target)})</span> ${obsHtml}`;
+        left.innerHTML = `${lvlPill} <strong>${esc(e.type)}</strong> <span>(${esc(e.target)})</span> ${obsHtml} ${noteHtml}`;
 
         const right = document.createElement("div");
         right.className = "flex-wrap";
@@ -1494,12 +1511,48 @@
       });
     }
 
+    function buildPayload() {
+      const rejection_reason = $("reject-reason").value.trim();
+      return {
+        action: "saveLabel",
+        email: reviewerEmail,
+        reviewer_id: reviewerId,
+        label_id: editingLabelId || "",
+        recording_id: currentClip?.recording_id || "",
+        text_id: currentClip?.text_id || "",
+        time: new Date().toISOString(),
+        clip_flags: { ...clipFlags, rejection_reason },
+        unclear_reading: clipFlags.unclear_reading,
+        background_noise: clipFlags.background_noise,
+        audio_cutoff: clipFlags.audio_cutoff,
+        wrong_text: clipFlags.wrong_text,
+        rejected: clipFlags.rejected,
+        rejection_reason,
+        errors_json: errors,
+        read_text: $("read-text-input").value.replace(/[^\p{L}\p{M}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim(),
+        note: $("clip-note").value.trim()
+      };
+    }
+
+    function refreshJsonDrawer() {
+      const drawer = $("json-drawer");
+      if (!drawer.classList.contains("hidden")) {
+        drawer.textContent = JSON.stringify(buildPayload(), null, 2);
+      }
+    }
+
+    $("btn-toggle-json").addEventListener("click", () => {
+      $("json-drawer").classList.toggle("hidden");
+      refreshJsonDrawer();
+    });
+
     function renderAll() {
       renderReferenceText();
       renderErrorsList();
       if (!readTextDirty) {
         $("read-text-input").value = autoBuildReadText();
       }
+      refreshJsonDrawer();
     }
 
     // =========================================================
@@ -1512,6 +1565,7 @@
         if (clipFlags[f]) b.classList.add(f === "rejected" ? "active-red" : "active-amber");
       });
       $("reject-wrap").classList.toggle("hidden", !clipFlags.rejected);
+      refreshJsonDrawer();
     }
 
     document.querySelectorAll("#clip-flag-btns .choice-btn").forEach((b) => {
@@ -1522,6 +1576,9 @@
       });
     });
 
+    $("reject-reason").addEventListener("input", refreshJsonDrawer);
+    $("clip-note").addEventListener("input", refreshJsonDrawer);
+
     function updatePrevButton() {
       $("btn-edit-prev").disabled = sessionHistory.length === 0;
     }
@@ -1530,24 +1587,11 @@
       if (!currentClip || $("work-main").classList.contains("hidden")) return;
       $("save-msg").classList.add("hidden");
 
-      const rejection_reason = $("reject-reason").value.trim();
-      if (clipFlags.rejected && !rejection_reason) {
+      const payload = buildPayload();
+      if (clipFlags.rejected && !payload.rejection_reason) {
         $("reject-reason").focus();
         return showNotice($("save-msg"), "notice-red", "يرجى كتابة سبب الرفض.");
       }
-
-      const payload = {
-        action: "saveLabel",
-        label_id: editingLabelId || "",
-        recording_id: currentClip.recording_id,
-        text_id: currentClip.text_id,
-        reviewer: reviewerCode,
-        time: new Date().toISOString(),
-        clip_flags: { ...clipFlags, rejection_reason },
-        errors_json: errors,
-        read_text: $("read-text-input").value.trim(),
-        note: $("clip-note").value.trim()
-      };
 
       $("btn-save-next").disabled = true;
       let savedLabelId = editingLabelId;
@@ -1557,6 +1601,7 @@
           const data = await apiPost(payload);
           if (!data.ok) throw new Error(data.message || data.error || "فشل الحفظ");
           savedLabelId = data.label_id || savedLabelId;
+          if (data.reviewer_id) reviewerId = data.reviewer_id;
         }
 
         sessionHistory.push({
@@ -1564,7 +1609,7 @@
           label_id: savedLabelId,
           errors: errors.map((e) => ({ ...e })),
           clipFlags: { ...clipFlags },
-          rejection_reason,
+          rejection_reason: payload.rejection_reason,
           read_text: payload.read_text,
           note: payload.note
         });
@@ -1577,7 +1622,7 @@
         fetchNextClip();
       } catch (err) {
         backupLabelLocally(payload);
-        showNotice($("save-msg"), "notice-red", `تعذّر الإرسال للخادم (${err.message}). تم حفظ نسخة احتياطية محلياً.`);
+        showNotice($("save-msg"), "notice-red", `تعذّر الإرسال للخادم (${err.message}). تم حفظ نسخة احتياطية محلياً ويمكنك إعادة المحاولة.`);
       } finally {
         $("btn-save-next").disabled = false;
       }
@@ -1618,9 +1663,9 @@
       }
     });
 
-    // Boot: prefill saved reviewer code
-    const savedCode = localStorage.getItem(LS_REV_KEY);
-    if (savedCode) $("login-code").value = savedCode;
+    // Boot: prefill saved reviewer email
+    const savedEmail = localStorage.getItem(LS_EMAIL_KEY);
+    if (savedEmail) $("login-email").value = savedEmail;
   </script>
 </body>
 </html>
