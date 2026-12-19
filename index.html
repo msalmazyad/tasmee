@@ -682,13 +682,13 @@
           <span class="code-big" id="wb-code-big"></span>
           <button type="button" class="btn-copy" id="btn-copy-wb">نسخ الرمز</button>
         </div>
-        <p class="code-note">احتفظ بهذا الرمز للمتابعة من جهاز آخر</p>
+        <p class="code-note">للمتابعة من جهاز آخر ادخل بنفس رقم جوالك</p>
         <p class="prior-count-note" id="wb-prior-count"></p>
       </div>
 
       <div class="welcome-actions">
         <button type="button" class="btn-primary" id="btn-wb-continue">متابعة</button>
-        <button type="button" class="btn-secondary" id="btn-wb-not-me">لست أنا (رمز جديد)</button>
+        <button type="button" class="btn-secondary" id="btn-wb-not-me">لست أنا (تسجيل خروج)</button>
       </div>
     </section>
 
@@ -699,7 +699,7 @@
       <h1>جمع تسجيلات القراءة العربية الفصيحة</h1>
 
       <!-- Returning Speaker via Existing Code -->
-      <div class="existing-code-card">
+      <div class="existing-code-card" style="display:none">
         <p class="existing-code-title">لدي رمز سابق</p>
         <div class="existing-code-row">
           <input
@@ -715,7 +715,7 @@
         <div class="error-msg" id="existing-code-error" style="text-align:right; margin-top:8px;"></div>
       </div>
 
-      <div class="divider"><span>أو كمشارك جديد</span></div>
+      
 
       <!-- Editable Arabic Informed Consent Placeholder -->
       <div class="consent-box" id="consent-text">
@@ -729,7 +729,14 @@
       </label>
 
       <!-- Prominent Auto-Generated 6-Char Speaker Code -->
-      <div class="code-highlight-card">
+      <label class="field" style="display:block; margin:14px 0;">
+        <span>رقم الجوال (للدخول فقط)</span>
+        <input type="tel" id="phone-input" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr" style="text-align:left; width:100%; box-sizing:border-box;" />
+      </label>
+      <p class="code-note" style="margin-top:-6px;">رقم الجوال يُستخدم للدخول فقط، ولا يُحفظ كما هو ولا يُنشر. ادخل بنفس الرقم من أي جهاز لتكمل من حيث توقفت.</p>
+      <div class="error-msg" id="phone-error" style="text-align:right; margin-bottom:8px;"></div>
+
+      <div class="code-highlight-card" style="display:none">
         <div class="code-display-row">
           <div>
             <div style="font-size:0.84rem; color:var(--muted); margin-bottom:2px;">رمز المتحدث (تلقائي ومجهول)</div>
@@ -738,7 +745,7 @@
           </div>
           <button type="button" class="btn-copy" id="btn-copy-consent">نسخ</button>
         </div>
-        <p class="code-note">احتفظ بهذا الرمز للمتابعة من جهاز آخر</p>
+        <p class="code-note">للمتابعة من جهاز آخر ادخل بنفس رقم جوالك</p>
       </div>
 
       <div class="grid">
@@ -794,7 +801,7 @@
               <span>الرمز: <strong id="display-code" dir="ltr"></strong></span>
               <button type="button" class="btn-copy btn-copy-sm" id="btn-copy-top">نسخ</button>
             </div>
-            <span class="top-code-reminder">احتفظ بهذا الرمز للمتابعة من جهاز آخر</span>
+            <span class="top-code-reminder">للمتابعة من جهاز آخر ادخل بنفس رقم جوالك</span>
           </div>
           <span class="count-pill" id="recorded-count-label">تم تسجيل: 0</span>
         </div>
@@ -881,7 +888,7 @@
           </div>
           <button type="button" class="btn-copy" id="btn-copy-done">نسخ الرمز</button>
         </div>
-        <p class="code-note">احتفظ بهذا الرمز للمتابعة من جهاز آخر</p>
+        <p class="code-note">للمتابعة من جهاز آخر ادخل بنفس رقم جوالك</p>
       </div>
 
       <div class="upload-summary" id="upload-summary"></div>
@@ -894,7 +901,7 @@
           متابعة التسجيل
         </button>
         <button type="button" class="btn-end" id="btn-reset" style="width:100%; padding:12px 16px;">
-          لست أنا / رمز جديد
+          لست أنا / تسجيل خروج
         </button>
       </div>
     </section>
@@ -907,6 +914,7 @@
     const UPLOAD_URL = "https://script.google.com/macros/s/AKfycbwf3jSnr1FbMRVCjnulWufzZSBXGP-_BGX1NWFd0C3Gqn-mnimVItX0EKSC12YHFX0/exec";
     const PROFILE_STORAGE_KEY = "tasmee_speaker_profile_v1";
     const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 6-char unambiguous alphabet
+    const MAX_RECORDING_SECONDS = 5 * 60; // إيقاف تلقائي بعد 5 دقائق (M11)
 
     // =========================================================
     // 2. APPLICATION STATE & INDEXEDDB
@@ -921,9 +929,10 @@
     let attemptNo = 1;              // Current attempt number for currentText (starts at 1)
     let selectedRedoReason = "";    // Technical reason chosen in redo panel
     let prefetchedNext = null;      // { forTextId, promise, data, failed }
+    let pendingRequeuePromise = null;
 
     let sessionAcceptedIds = new Set(); // Text IDs completed in this session (for ?exclude=)
-    let attemptOrder = [];              // Ordered list of attempt keys: `${textId}_att${attemptNo}`
+    let attemptOrder = [];              // Ordered list of attempt keys
     const recordings = new Map();       // Map<attemptKey, recordWithBlob>
     const uploadStates = new Map();     // Map<attemptKey, { status: 'uploading'|'done'|'failed', error?: string }>
 
@@ -931,9 +940,14 @@
     let activeStream = null;
     let audioChunks = [];
     let currentBlob = null;
+    let currentMime = "";
     let timerInterval = null;
     let startTime = 0;
     let recordedDuration = 0;
+    let isStoppingRecorder = false;
+    let recordingStopPromise = null;
+    let resolveRecordingStop = null;
+    let autoStopTriggered = false;
 
     const $ = (id) => document.getElementById(id);
 
@@ -961,6 +975,35 @@
         });
       } catch (err) {
         console.warn("IndexedDB save warning:", err);
+      }
+    }
+
+    async function deleteFromIndexedDB(key) {
+      try {
+        const db = await openDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).delete(key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (err) {
+        console.warn("IndexedDB delete warning:", err);
+      }
+    }
+
+    async function getAllFromIndexedDB() {
+      try {
+        const db = await openDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (err) {
+        console.warn("IndexedDB read warning:", err);
+        return [];
       }
     }
 
@@ -997,6 +1040,56 @@
       return code;
     }
 
+    function generateUploadId() {
+      if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+        return "UPL-" + crypto.randomUUID();
+      }
+      return "UPL-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10) + "-" + Math.random().toString(36).slice(2, 6);
+    }
+
+    function pickSupportedAudioMime() {
+      if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+        return "";
+      }
+      const candidates = [
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/mp4;codecs=mp4a.40.2",
+        "audio/mp4",
+        "audio/ogg;codecs=opus",
+        "audio/ogg"
+      ];
+      for (const mime of candidates) {
+        try {
+          if (MediaRecorder.isTypeSupported(mime)) return mime;
+        } catch (e) {}
+      }
+      return "";
+    }
+
+    function extFromMime(mime) {
+      const m = String(mime || "").toLowerCase();
+      if (m.includes("mp4")) return "mp4";
+      if (m.includes("ogg")) return "ogg";
+      if (m.includes("mpeg") || m.includes("mp3")) return "mp3";
+      return "webm";
+    }
+
+    function hasPendingUploads() {
+      for (const st of uploadStates.values()) {
+        if (!st || st.status !== "done") return true;
+      }
+      return false;
+    }
+
+    window.addEventListener("beforeunload", (e) => {
+      const activelyRecording = (mediaRecorder && mediaRecorder.state !== "inactive") || isStoppingRecorder;
+      if (hasPendingUploads() || activelyRecording) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+
     function loadStoredProfile() {
       try {
         const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
@@ -1023,7 +1116,8 @@
         age: profile.age || "",
         gender: profile.gender || "",
         dialect: profile.dialect || "",
-        consented: true
+        consented: true,
+        phone_linked: Boolean(profile.phone_linked)
       };
       try {
         localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(speakerProfile));
@@ -1102,6 +1196,58 @@
       fetchNextText();
     }
 
+    let legacySpeakerCode = "";
+    let lastTrackSettings = {};
+
+    function normalizePhoneClient(raw) {
+      let s = String(raw || "").replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+        .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
+        .replace(/[\s\-().]/g, "");
+      if (s.startsWith("00")) s = "+" + s.slice(2);
+      if (/^05\d{8}$/.test(s)) return "966" + s.slice(1);
+      if (/^5\d{8}$/.test(s)) return "966" + s;
+      if (/^\+9665\d{8}$/.test(s)) return s.slice(1);
+      if (/^9665\d{8}$/.test(s)) return s;
+      if (/^\+[1-9]\d{7,14}$/.test(s)) return s.slice(1);
+      return "";
+    }
+
+    function getDeviceMeta() {
+      const ua = navigator.userAgent || "";
+      const uad = navigator.userAgentData || null;
+      const plat = (uad && uad.platform) || "";
+      let os = "other";
+      if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) os = "ios";
+      else if (/Android/i.test(plat) || /Android/i.test(ua)) os = "android";
+      else if (/Windows/i.test(plat) || /Windows/i.test(ua)) os = "windows";
+      else if (/mac/i.test(plat) || /Macintosh/i.test(ua)) os = "macos";
+      else if (/Linux/i.test(plat) || /Linux/i.test(ua)) os = "linux";
+      let browser = "other";
+      if (/SamsungBrowser/i.test(ua)) browser = "samsung";
+      else if (/Edg\//i.test(ua)) browser = "edge";
+      else if (/Firefox|FxiOS/i.test(ua)) browser = "firefox";
+      else if (/Chrome|CriOS/i.test(ua)) browser = "chrome";
+      else if (/Safari/i.test(ua)) browser = "safari";
+      let device_type = "desktop";
+      const isTablet = /iPad/i.test(ua) || (os === "ios" && /Macintosh/i.test(ua)) || (os === "android" && !/Mobile/i.test(ua));
+      if (isTablet) device_type = "tablet";
+      else if ((uad && uad.mobile) || /Mobi|iPhone|Android/i.test(ua)) device_type = "mobile";
+      return { device_type, os, browser };
+    }
+
+    async function speakerLoginOnServer(payload) {
+      if (!UPLOAD_URL || UPLOAD_URL.trim() === "" || UPLOAD_URL === "PASTE_APPS_SCRIPT_URL") {
+        throw new Error("لم يتم ضبط رابط الخادم (UPLOAD_URL) بعد.");
+      }
+      const res = await fetch(UPLOAD_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(Object.assign({ action: "speakerLogin" }, payload))
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
     async function validateSpeakerOnServer(code) {
       if (!UPLOAD_URL || UPLOAD_URL.trim() === "" || UPLOAD_URL === "PASTE_APPS_SCRIPT_URL") {
         throw new Error("لم يتم ضبط رابط الخادم (UPLOAD_URL) بعد.");
@@ -1116,9 +1262,50 @@
     // =========================================================
     // 4. INITIALIZATION, WELCOME BACK & CONSENT SCREEN
     // =========================================================
+    async function requeuePendingIndexedDBUploads() {
+      const savedRecords = await getAllFromIndexedDB();
+      if (!savedRecords || savedRecords.length === 0) return;
+
+      savedRecords.sort((a, b) => String(a.timestamp || "").localeCompare(String(b.timestamp || "")));
+      for (const rec of savedRecords) {
+        if (!rec || !rec.blob) continue;
+        let needsPut = false;
+        if (!rec.upload_id) {
+          rec.upload_id = "UPL-LEGACY-" + String(rec.key || "") + "-" + String(rec.timestamp || "");
+          needsPut = true;
+        }
+        const mapKey = rec.key || rec.attempt_key;
+        if (rec.attempt_key !== mapKey) {
+          rec.attempt_key = mapKey;
+          needsPut = true;
+        }
+        if (needsPut) {
+          await saveToIndexedDB(rec);
+        }
+        if (!recordings.has(mapKey)) {
+          recordings.set(mapKey, rec);
+          attemptOrder.push(mapKey);
+        }
+        if (speakerProfile && rec.speaker_code === speakerProfile.speaker_code && rec.text_id && !rec.redo_reason) {
+          sessionAcceptedIds.add(rec.text_id);
+        }
+        uploadAttempt(rec);
+      }
+      updateRecordedCountUI();
+      renderUploadQueueStrip();
+    }
+
     function initApp() {
       const stored = loadStoredProfile();
-      if (stored) {
+      if (stored && !stored.phone_linked) {
+        legacySpeakerCode = stored.speaker_code || "";
+        speakerProfile = null;
+        if (stored.age) $("age-range").value = stored.age;
+        if (stored.gender) $("gender").value = stored.gender;
+        if (stored.dialect) $("dialect").value = stored.dialect;
+        setFreshConsentCode();
+        showScreen("screen-consent");
+      } else if (stored) {
         speakerProfile = stored;
         $("wb-code-heading").textContent = stored.speaker_code;
         $("wb-code-big").textContent = stored.speaker_code;
@@ -1130,6 +1317,7 @@
             if (data && data.ok && data.exists && typeof data.recorded_count === "number") {
               serverPriorCount = data.recorded_count;
               $("wb-prior-count").textContent = `عدد تسجيلاتك السابقة: ${data.recorded_count}`;
+              updateRecordedCountUI();
             }
           })
           .catch(() => {});
@@ -1137,6 +1325,8 @@
         setFreshConsentCode();
         showScreen("screen-consent");
       }
+
+      pendingRequeuePromise = requeuePendingIndexedDBUploads().catch(() => {});
     }
 
     $("btn-copy-wb").addEventListener("click", () => {
@@ -1198,16 +1388,48 @@
       }
     });
 
-    $("btn-start").addEventListener("click", () => {
-      serverPriorCount = 0;
-      saveStoredProfile({
-        speaker_code: $("speaker-code").value,
-        age: $("age-range").value,
-        gender: $("gender").value,
-        dialect: $("dialect").value,
-        consented: true
-      });
-      enterRecordingScreen();
+    $("btn-start").addEventListener("click", async () => {
+      const errEl = $("phone-error");
+      errEl.textContent = "";
+      const phone = normalizePhoneClient($("phone-input").value);
+      if (!phone) {
+        errEl.textContent = "يرجى إدخال رقم جوال صحيح (مثل 05XXXXXXXX).";
+        return;
+      }
+      const btn = $("btn-start");
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "جاري الدخول...";
+      try {
+        const data = await speakerLoginOnServer({
+          phone: "+" + phone,
+          consent: true,
+          age: $("age-range").value,
+          gender: $("gender").value,
+          dialect: $("dialect").value,
+          existing_code: legacySpeakerCode || ""
+        });
+        if (!data || !data.ok || !data.speaker_code) {
+          throw new Error((data && data.message) || "تعذّر تسجيل الدخول.");
+        }
+        serverPriorCount = Number(data.recorded_count || 0);
+        legacySpeakerCode = "";
+        saveStoredProfile({
+          speaker_code: data.speaker_code,
+          age: data.age || $("age-range").value,
+          gender: data.gender || $("gender").value,
+          dialect: data.dialect || $("dialect").value,
+          consented: true,
+          phone_linked: true
+        });
+        $("phone-input").value = "";
+        enterRecordingScreen();
+      } catch (err) {
+        errEl.textContent = err.message || "تعذّر تسجيل الدخول.";
+      } finally {
+        btn.textContent = originalText;
+        btn.disabled = !$("agree-checkbox").checked;
+      }
     });
 
     // =========================================================
@@ -1296,6 +1518,9 @@
       setPromptView("loading");
 
       try {
+        if (pendingRequeuePromise) {
+          await pendingRequeuePromise;
+        }
         if (!UPLOAD_URL || UPLOAD_URL.trim() === "" || UPLOAD_URL === "PASTE_APPS_SCRIPT_URL") {
           throw new Error("لم يتم ضبط رابط الخادم (UPLOAD_URL) بعد.");
         }
@@ -1327,11 +1552,19 @@
         clearInterval(timerInterval);
         timerInterval = null;
       }
+      isStoppingRecorder = false;
+      autoStopTriggered = false;
       if (mediaRecorder && mediaRecorder.state !== "inactive") {
         try {
           mediaRecorder.onstop = null;
           mediaRecorder.stop();
         } catch (err) {}
+      }
+      if (resolveRecordingStop) {
+        const r = resolveRecordingStop;
+        resolveRecordingStop = null;
+        recordingStopPromise = null;
+        r(null);
       }
       if (activeStream) {
         activeStream.getTracks().forEach((t) => t.stop());
@@ -1339,8 +1572,37 @@
       }
     }
 
+    async function stopRecordingAndFinalize(isAutoStop = false) {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      if (isStoppingRecorder && recordingStopPromise) {
+        return await recordingStopPromise;
+      }
+      if (!mediaRecorder || mediaRecorder.state === "inactive") {
+        return currentBlob;
+      }
+      isStoppingRecorder = true;
+      if (isAutoStop) {
+        autoStopTriggered = true;
+        recordedDuration = MAX_RECORDING_SECONDS;
+      } else {
+        recordedDuration = Number(((Date.now() - startTime) / 1000).toFixed(2));
+      }
+      $("timer").textContent = formatTime(recordedDuration);
+      const p = recordingStopPromise;
+      try {
+        mediaRecorder.stop();
+      } catch (err) {
+        isStoppingRecorder = false;
+      }
+      return p ? await p : currentBlob;
+    }
+
     function resetRecordingUI(canRecord, customStatus = "") {
       currentBlob = null;
+      currentMime = "";
       recordedDuration = 0;
       $("timer").textContent = "00:00";
       $("rec-status").textContent = customStatus || (canRecord ? "جاهز للتسجيل" : "في انتظار النص...");
@@ -1367,15 +1629,26 @@
           audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
         });
 
-        const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-          ? "audio/webm;codecs=opus"
-          : "audio/webm";
+        try {
+          const tr = activeStream.getAudioTracks()[0];
+          lastTrackSettings = (tr && tr.getSettings) ? tr.getSettings() : {};
+        } catch (e) { lastTrackSettings = {}; }
 
-        mediaRecorder = new MediaRecorder(activeStream, { mimeType });
+        const preferredMime = pickSupportedAudioMime();
+        mediaRecorder = preferredMime
+          ? new MediaRecorder(activeStream, { mimeType: preferredMime })
+          : new MediaRecorder(activeStream);
         audioChunks = [];
+        currentBlob = null;
+        currentMime = "";
+        isStoppingRecorder = false;
+        autoStopTriggered = false;
+        recordingStopPromise = new Promise((resolve) => {
+          resolveRecordingStop = resolve;
+        });
 
         mediaRecorder.ondataavailable = (e) => {
-          if (e.data.size > 0) audioChunks.push(e.data);
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
         };
 
         mediaRecorder.onstop = () => {
@@ -1383,15 +1656,33 @@
             activeStream.getTracks().forEach((t) => t.stop());
             activeStream = null;
           }
-          currentBlob = new Blob(audioChunks, { type: "audio/webm" });
+          const actualMime = (mediaRecorder && mediaRecorder.mimeType)
+            || (audioChunks[0] && audioChunks[0].type)
+            || preferredMime
+            || "audio/webm";
+          currentMime = actualMime;
+          currentBlob = new Blob(audioChunks, { type: actualMime });
+          isStoppingRecorder = false;
+
           $("rec-dot").classList.remove("recording");
-          $("rec-status").textContent = "تم التسجيل — اضغط «التالي» للمتابعة، أو «إعادة» عند وجود مشكلة تقنية فقط";
+          if (autoStopTriggered) {
+            $("rec-status").textContent = "توقّف التسجيل تلقائياً عند 5 دقائق — اضغط «التالي» للحفظ والمتابعة";
+            $("error-msg").textContent = "تم إيقاف التسجيل تلقائياً بعد الوصول إلى الحد الأقصى (5 دقائق).";
+          } else {
+            $("rec-status").textContent = "تم التسجيل — اضغط «التالي» للمتابعة، أو «إعادة» عند وجود مشكلة تقنية فقط";
+          }
           $("btn-stop").disabled = true;
           $("btn-redo").disabled = false;
           $("btn-next").disabled = false;
+
+          if (resolveRecordingStop) {
+            const r = resolveRecordingStop;
+            resolveRecordingStop = null;
+            r(currentBlob);
+          }
         };
 
-        mediaRecorder.start();
+        mediaRecorder.start(1000);
         startTime = Date.now();
         startPrefetchNext();
         $("rec-dot").classList.add("recording");
@@ -1404,20 +1695,21 @@
         timerInterval = setInterval(() => {
           recordedDuration = (Date.now() - startTime) / 1000;
           $("timer").textContent = formatTime(recordedDuration);
+          if (recordedDuration >= MAX_RECORDING_SECONDS) {
+            stopRecordingAndFinalize(true);
+          }
         }, 200);
       } catch (err) {
-        $("error-msg").textContent = "تعذّر الوصول إلى الميكروفون. يرجى السماح بالوصول ثم المحاولة مجدداً.";
+        if (activeStream) {
+          activeStream.getTracks().forEach((t) => t.stop());
+          activeStream = null;
+        }
+        $("error-msg").textContent = "تعذّر بدء التسجيل أو الوصول إلى الميكروفون. يرجى السماح بالوصول ثم المحاولة مجدداً.";
       }
     });
 
     $("btn-stop").addEventListener("click", () => {
-      if (mediaRecorder && mediaRecorder.state !== "inactive") {
-        clearInterval(timerInterval);
-        timerInterval = null;
-        recordedDuration = Number(((Date.now() - startTime) / 1000).toFixed(2));
-        $("timer").textContent = formatTime(recordedDuration);
-        mediaRecorder.stop();
-      }
+      stopRecordingAndFinalize(false);
     });
 
     // Technical-Problem Redo Flow
@@ -1468,12 +1760,14 @@
 
       const textId = currentText.id;
       const speakerCode = speakerProfile.speaker_code;
-      const attemptKey = `${textId}_att${attemptNo}`;
-      const dbKey = `${speakerCode}_${textId}_att${attemptNo}`;
+      const uploadId = generateUploadId();
+      const dbKey = `${speakerCode}_${textId}_att${attemptNo}_${uploadId.slice(-8)}`;
+      const mimeType = currentMime || currentBlob.type || "audio/webm";
 
       const record = {
         key: dbKey,
-        attempt_key: attemptKey,
+        attempt_key: dbKey,
+        upload_id: uploadId,
         speaker_code: speakerCode,
         text_id: textId,
         era: currentText.era || "",
@@ -1489,11 +1783,20 @@
         age: speakerProfile.age || "",
         gender: speakerProfile.gender || "",
         dialect: speakerProfile.dialect || "",
+        mime: mimeType,
+        meta: Object.assign(getDeviceMeta(), {
+          audio_mime: mimeType,
+          sample_rate: lastTrackSettings.sampleRate || "",
+          channel_count: lastTrackSettings.channelCount || "",
+          echo_cancellation: lastTrackSettings.echoCancellation,
+          noise_suppression: lastTrackSettings.noiseSuppression,
+          auto_gain_control: lastTrackSettings.autoGainControl
+        }),
         blob: currentBlob
       };
 
-      recordings.set(attemptKey, record);
-      attemptOrder.push(attemptKey);
+      recordings.set(dbKey, record);
+      attemptOrder.push(dbKey);
       await saveToIndexedDB(record);
 
       // Start non-blocking background upload
@@ -1502,7 +1805,7 @@
     }
 
     async function uploadAttempt(record) {
-      const attemptKey = record.attempt_key;
+      const attemptKey = record.attempt_key || record.key;
       uploadStates.set(attemptKey, { status: "uploading" });
       renderUploadQueueStrip();
       if (!$("screen-done").classList.contains("hidden")) renderSummaryList();
@@ -1513,12 +1816,13 @@
         }
 
         const audio_b64 = await blobToBase64(record.blob);
+        const mimeType = record.mime || (record.blob && record.blob.type) || "audio/webm";
         const payload = {
+          upload_id: record.upload_id || "",
           speaker_code: record.speaker_code,
           text_id: record.text_id,
           era: record.era,
           genre: record.genre,
-          text: record.text,
           duration: record.duration,
           timestamp: record.timestamp,
           age: record.age,
@@ -1526,7 +1830,8 @@
           dialect: record.dialect,
           attempt_no: record.attempt_no,
           redo_reason: record.redo_reason,
-          mime: record.blob.type || "audio/webm",
+          mime: mimeType,
+          ...(record.meta || getDeviceMeta()),
           audio_b64
         };
 
@@ -1542,6 +1847,7 @@
         }
 
         uploadStates.set(attemptKey, { status: "done" });
+        await deleteFromIndexedDB(record.key);
       } catch (err) {
         uploadStates.set(attemptKey, { status: "failed", error: err.message });
       }
@@ -1572,21 +1878,35 @@
         const state = uploadStates.get(key) || { status: "uploading" };
         if (!rec) return;
 
-        let badgeHtml = "";
-        if (state.status === "uploading") {
-          badgeHtml = `<span class="upload-badge status-uploading">جاري الرفع</span>`;
-        } else if (state.status === "done") {
-          badgeHtml = `<span class="upload-badge status-done">تم ✓</span>`;
-        } else {
-          badgeHtml = `
-            <span class="upload-badge status-failed">فشل</span>
-            <button type="button" class="btn-retry" onclick="retryUpload('${escapeHtml(key)}')">إعادة</button>
-          `;
-        }
-
         const chip = document.createElement("span");
         chip.className = "upload-chip";
-        chip.innerHTML = `<span>${escapeHtml(formatAttemptLabel(rec))}</span>${badgeHtml}`;
+
+        const labelSpan = document.createElement("span");
+        labelSpan.textContent = formatAttemptLabel(rec);
+        chip.appendChild(labelSpan);
+
+        const badge = document.createElement("span");
+        if (state.status === "uploading") {
+          badge.className = "upload-badge status-uploading";
+          badge.textContent = "جاري الرفع";
+          chip.appendChild(badge);
+        } else if (state.status === "done") {
+          badge.className = "upload-badge status-done";
+          badge.textContent = "تم ✓";
+          chip.appendChild(badge);
+        } else {
+          badge.className = "upload-badge status-failed";
+          badge.textContent = "فشل";
+          chip.appendChild(badge);
+
+          const retryBtn = document.createElement("button");
+          retryBtn.type = "button";
+          retryBtn.className = "btn-retry";
+          retryBtn.textContent = "إعادة";
+          retryBtn.addEventListener("click", () => retryUpload(key));
+          chip.appendChild(retryBtn);
+        }
+
         list.appendChild(chip);
       });
     }
@@ -1626,12 +1946,16 @@
 
     $("btn-end").addEventListener("click", async () => {
       closeRedoPanel();
-      // If a fresh recording is unsaved on the current prompt, save & upload it before ending
-      if (currentBlob && currentText) {
+      // إذا كان التسجيل جارياً عند الضغط على إنهاء، نوقفه أولاً ونحتفظ بالمقطع ونرفعه (H12)
+      if ((mediaRecorder && mediaRecorder.state !== "inactive") || isStoppingRecorder) {
+        await stopRecordingAndFinalize(false);
+      }
+      if (currentBlob && currentBlob.size > 0 && currentText) {
         const textId = currentText.id;
         await saveAndQueueCurrentAttempt("");
         sessionAcceptedIds.add(textId);
         updateRecordedCountUI();
+        currentBlob = null;
       }
       showDoneScreen("manual");
     });
@@ -1652,24 +1976,41 @@
         const state = uploadStates.get(key) || { status: "uploading" };
         if (!rec) return;
 
-        let statusHtml = "";
-        if (state.status === "uploading") {
-          statusHtml = `<span class="upload-badge status-uploading">جاري الرفع...</span>`;
-        } else if (state.status === "done") {
-          statusHtml = `<span class="upload-badge status-done">تم ✓</span>`;
-        } else {
-          statusHtml = `
-            <span class="upload-badge status-failed">فشل</span>
-            <button type="button" class="btn-retry" onclick="retryUpload('${escapeHtml(key)}')">إعادة</button>
-          `;
-        }
-
         const row = document.createElement("div");
         row.className = "summary-item";
-        row.innerHTML = `
-          <span><strong>${idx + 1}.</strong> ${escapeHtml(formatAttemptLabel(rec))}</span>
-          <span style="display:flex; align-items:center; gap:6px;">${statusHtml}</span>
-        `;
+
+        const leftSpan = document.createElement("span");
+        leftSpan.innerHTML = `<strong>${idx + 1}.</strong> ${escapeHtml(formatAttemptLabel(rec))}`;
+
+        const rightSpan = document.createElement("span");
+        rightSpan.style.display = "flex";
+        rightSpan.style.alignItems = "center";
+        rightSpan.style.gap = "6px";
+
+        const badge = document.createElement("span");
+        if (state.status === "uploading") {
+          badge.className = "upload-badge status-uploading";
+          badge.textContent = "جاري الرفع...";
+          rightSpan.appendChild(badge);
+        } else if (state.status === "done") {
+          badge.className = "upload-badge status-done";
+          badge.textContent = "تم ✓";
+          rightSpan.appendChild(badge);
+        } else {
+          badge.className = "upload-badge status-failed";
+          badge.textContent = "فشل";
+          rightSpan.appendChild(badge);
+
+          const retryBtn = document.createElement("button");
+          retryBtn.type = "button";
+          retryBtn.className = "btn-retry";
+          retryBtn.textContent = "إعادة";
+          retryBtn.addEventListener("click", () => retryUpload(key));
+          rightSpan.appendChild(retryBtn);
+        }
+
+        row.appendChild(leftSpan);
+        row.appendChild(rightSpan);
         container.appendChild(row);
       });
     }
@@ -1718,7 +2059,8 @@
         for (const key of attemptOrder) {
           const rec = recordings.get(key);
           if (!rec) continue;
-          zip.file(`${speakerCode}_${rec.text_id}_att${rec.attempt_no}.webm`, rec.blob);
+          const ext = extFromMime(rec.mime || (rec.blob && rec.blob.type));
+          zip.file(`${rec.speaker_code || speakerCode}_${rec.text_id}_att${rec.attempt_no}.${ext}`, rec.blob);
           const csvCell = (val) => `"${String(val || "").replace(/\r?\n/g, " / ").replace(/"/g, '""')}"`;
           csvRows.push([
             rec.speaker_code,
@@ -1742,10 +2084,12 @@
         zip.file("metadata.csv", "\uFEFF" + csvRows.join("\n"));
         const content = await zip.generateAsync({ type: "blob" });
 
+        const url = URL.createObjectURL(content);
         const a = document.createElement("a");
-        a.href = URL.createObjectURL(content);
+        a.href = url;
         a.download = `${speakerCode}_recordings.zip`;
         a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
       } finally {
         btn.disabled = false;
         btn.textContent = originalText;
@@ -1756,7 +2100,29 @@
       stopActiveMedia();
       closeRedoPanel();
       clearStoredProfile();
-      await clearIndexedDB();
+
+      // عدم مسح IndexedDB أثناء وجود عمليات رفع معلّقة أو غير مؤكّدة (H12)
+      const pendingInDb = await getAllFromIndexedDB();
+      const pendingNow = hasPendingUploads() || pendingInDb.length > 0;
+      if (!pendingNow) {
+        await clearIndexedDB();
+        attemptOrder = [];
+        recordings.clear();
+        uploadStates.clear();
+      } else {
+        // الإبقاء فقط على التسجيلات غير المؤكّدة حتى تكتمل أو يُعاد رفعها
+        const keptOrder = [];
+        for (const key of attemptOrder) {
+          const st = uploadStates.get(key);
+          if (!st || st.status !== "done") {
+            keptOrder.push(key);
+          } else {
+            recordings.delete(key);
+            uploadStates.delete(key);
+          }
+        }
+        attemptOrder = keptOrder;
+      }
 
       serverPriorCount = 0;
       currentText = null;
@@ -1764,9 +2130,6 @@
       attemptNo = 1;
       prefetchedNext = null;
       sessionAcceptedIds.clear();
-      attemptOrder = [];
-      recordings.clear();
-      uploadStates.clear();
       resetRecordingUI(false);
       updateRecordedCountUI();
       renderUploadQueueStrip();

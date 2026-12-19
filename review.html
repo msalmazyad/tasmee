@@ -472,6 +472,7 @@
               <span id="gp-ts-val" class="time-txt" style="color:var(--muted);">—</span>
               <button type="button" class="btn-secondary btn-sm hidden" id="gp-ts-clear">مسح الوقت</button>
             </div>
+            <div id="gp-msg" class="notice notice-red hidden" style="margin-top:0; margin-bottom:8px;"></div>
             <div class="flex-wrap">
               <button type="button" class="btn-primary btn-sm" id="gp-save">إضافة الخطأ</button>
               <button type="button" class="btn-secondary btn-sm" id="gp-cancel">إغلاق</button>
@@ -513,6 +514,7 @@
                 <span id="wp-ts-val" class="time-txt" style="color:var(--muted);">—</span>
                 <button type="button" class="btn-secondary btn-sm hidden" id="wp-ts-clear">مسح الوقت</button>
               </div>
+              <div id="wp-msg" class="notice notice-red hidden" style="margin-top:0; margin-bottom:8px;"></div>
               <div class="flex-wrap">
                 <button type="button" class="btn-primary btn-sm" id="wp-save">إضافة الخطأ</button>
                 <button type="button" class="btn-secondary btn-sm" id="wp-cancel">إغلاق</button>
@@ -546,6 +548,13 @@
                 <div id="le-char-wrap" class="field hidden" style="margin-bottom:8px;">
                   <label id="le-char-label" for="le-char-input">الحرف المقروء</label>
                   <input type="text" id="le-char-input" placeholder="اكتب الحرف..." style="margin-bottom:6px;" />
+                  <div id="le-pos-wrap" class="hidden" style="margin-bottom:6px;">
+                    <label style="font-size:0.82rem; margin-bottom:4px;">موضع الحرف المضاف</label>
+                    <div class="flex-wrap" id="le-pos-btns">
+                      <button type="button" class="chip-sm active" data-lpos="after">بعد الحرف</button>
+                      <button type="button" class="chip-sm" data-lpos="before">قبل الحرف</button>
+                    </div>
+                  </div>
                   <div class="flex-wrap" id="confusion-chips"></div>
                 </div>
 
@@ -561,6 +570,7 @@
                   <span id="le-ts-val" class="time-txt" style="color:var(--muted);">—</span>
                   <button type="button" class="btn-secondary btn-sm hidden" id="le-ts-clear">مسح الوقت</button>
                 </div>
+                <div id="le-msg" class="notice notice-red hidden" style="margin-top:0; margin-bottom:8px;"></div>
                 <div class="flex-wrap">
                   <button type="button" class="btn-primary btn-sm" id="le-save">إضافة خطأ الحرف</button>
                   <button type="button" class="btn-secondary btn-sm" id="le-cancel">إغلاق</button>
@@ -580,7 +590,10 @@
             <span style="color:var(--muted); font-size:0.86rem;">لا توجد أخطاء مسجّلة حتى الآن.</span>
           </div>
           <div class="field" style="margin-bottom:0;">
-            <label for="read-text-input">النص المقروء (read_text)</label>
+            <div class="flex-between" style="margin-bottom:4px;">
+              <label for="read-text-input" style="margin:0;">النص المقروء (read_text)</label>
+              <span class="pill pill-teal" id="read-text-source-pill">تلقائي</span>
+            </div>
             <textarea id="read-text-input" rows="2" style="font-family:var(--font-ar); font-size:1.25rem;"></textarea>
           </div>
         </div>
@@ -673,7 +686,8 @@
     let parsedLines = [];
     let flatWords = [];
     let errors = [];
-    let readTextDirty = false;
+    let readTextSource = "auto"; // "auto" | "manual" (M9)
+    let isSavingLabel = false;   // حارس لمنع الإرسال المزدوج (H14)
 
     let clipFlags = {
       unclear_reading: false, background_noise: false,
@@ -689,17 +703,32 @@
     let currentClusters = [];
     let selectedLetterIdx = null;
     let selectedLetterType = "خطأ حركة";
+    let selectedLetterPos = "after"; // "after" | "before" لزيادة الحرف (H10)
     let selectedHaraka = "";
     let selectedPronSubtype = "";
     let letterTs = null;
 
-    let audioFallbackTried = false;
     let activeBlobUrl = null;
+    let fixingAudioDuration = false;
+    let cleanupDurationFix = null;
     let lastRegisteredEmail = "";
 
     // =========================================================
     // 3. UTILITIES
     // =========================================================
+    /**
+     * دالة التطبيع الموحدة (مطابقة تماماً لـ Code.gs — H9):
+     * NFC + الإبقاء على الحروف وعلامات التشكيل والأرقام والمسافات فقط + توحيد المسافات
+     */
+    function normalizeText(text) {
+      return String(text || "")
+        .normalize("NFC")
+        .replace(/[^\p{L}\p{M}\p{N}\s]/gu, "")
+        .normalize("NFC")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
     function showScreen(id) {
       ["screen-login", "screen-register", "screen-empty", "screen-work"].forEach((s) => {
         $(s).classList.toggle("hidden", s !== id);
@@ -729,9 +758,9 @@
     }
 
     function splitArabicClusters(word) {
-      const combiningRe = /[\u064B-\u065F\u0670]/;
+      const combiningRe = /\p{M}/u;
       const clusters = [];
-      for (const ch of Array.from(word)) {
+      for (const ch of Array.from(String(word || "").normalize("NFC"))) {
         if (combiningRe.test(ch) && clusters.length > 0) {
           clusters[clusters.length - 1] += ch;
         } else {
@@ -974,11 +1003,11 @@
 
     function loadClip(clip, restored = null) {
       currentClip = clip;
-      audioFallbackTried = false;
       editingLabelId = restored ? (restored.label_id || "") : "";
       $("editing-badge").classList.toggle("hidden", !restored);
 
-      const lines = String(clip.text || "").split(/\r?\n/);
+      // تقسيم النص المرجعي مع التطبيع NFC وتجاهل الرموز المعزولة لضمان تطابق word_index تماماً مع الخادم (H9)
+      const lines = String(clip.text || "").normalize("NFC").trim().split(/\r?\n/);
       parsedLines = [];
       flatWords = [];
       let wIdx = 0;
@@ -987,7 +1016,7 @@
         const objs = [];
         let pendingPre = "";
         ws.forEach((t) => {
-          const core = t.replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+          const core = normalizeText(t);
           if (!core) {
             if (objs.length) objs[objs.length - 1].post = (objs[objs.length - 1].post || "") + " " + t;
             else pendingPre += t + " ";
@@ -1000,8 +1029,14 @@
           flatWords.push(o);
           objs.push(o);
         });
-        parsedLines.push(objs);
+        if (pendingPre && objs.length) {
+          objs[objs.length - 1].post = (objs[objs.length - 1].post || "") + " " + pendingPre.trim();
+        }
+        if (objs.length > 0) {
+          parsedLines.push(objs);
+        }
       });
+      if (parsedLines.length === 0) parsedLines.push([]);
 
       errors = restored ? restored.errors.map((e) => ({ ...e })) : [];
       clipFlags = restored
@@ -1011,8 +1046,15 @@
       $("reject-reason").value = restored?.rejection_reason || "";
       $("clip-note").value = restored?.note || "";
       $("save-msg").classList.add("hidden");
-      readTextDirty = Boolean(restored);
-      if (restored) $("read-text-input").value = restored.read_text || "";
+
+      if (restored) {
+        readTextSource = restored.read_text_source === "manual" ? "manual" : "auto";
+        if (readTextSource === "manual") {
+          $("read-text-input").value = restored.read_text || "";
+        }
+      } else {
+        readTextSource = "auto";
+      }
 
       closePanels();
       syncClipFlagsUI();
@@ -1025,6 +1067,11 @@
     }
 
     function setAudioUrl(url) {
+      if (cleanupDurationFix) {
+        cleanupDurationFix();
+        cleanupDurationFix = null;
+      }
+      fixingAudioDuration = false;
       if (activeBlobUrl && activeBlobUrl !== url) {
         URL.revokeObjectURL(activeBlobUrl);
         activeBlobUrl = null;
@@ -1039,15 +1086,25 @@
       $("btn-play").textContent = "تشغيل";
       $("scrubber").value = 0;
       $("time-txt").textContent = "00:00.0 / 00:00.0";
-      if (clip.audio_url) setAudioUrl(clip.audio_url);
-      else if (clip.file_id && !demoMode) fetchAudioFallback(clip.file_id);
-      else $("audio-status").textContent = "لا يوجد ملف صوتي.";
+      if (demoMode && clip.audio_url) {
+        setAudioUrl(clip.audio_url);
+      } else if (clip.file_id && !demoMode) {
+        fetchAudioAuthenticated(clip.file_id, clip.recording_id);
+      } else {
+        $("audio-status").textContent = "لا يوجد ملف صوتي.";
+      }
     }
 
-    async function fetchAudioFallback(fileId) {
+    async function fetchAudioAuthenticated(fileId, expectedRecordingId) {
       $("audio-status").textContent = "جاري تحميل الصوت عبر الخادم...";
       try {
-        const data = await apiGet({ action: "audio", fileId });
+        const params = { action: "audio", fileId };
+        if (reviewerEmail) params.email = reviewerEmail;
+        if (reviewerId) params.reviewer_id = reviewerId;
+        const data = await apiGet(params);
+        if (!currentClip || (expectedRecordingId && currentClip.recording_id !== expectedRecordingId)) {
+          return;
+        }
         if (!data.ok || !data.audio_b64) throw new Error(data.message || "فشل جلب الصوت");
         const bin = atob(data.audio_b64);
         const bytes = new Uint8Array(bin.length);
@@ -1055,16 +1112,59 @@
         setAudioUrl(URL.createObjectURL(new Blob([bytes], { type: data.mime || "audio/webm" })));
         $("audio-status").textContent = "";
       } catch (err) {
+        if (!currentClip || (expectedRecordingId && currentClip.recording_id !== expectedRecordingId)) {
+          return;
+        }
         $("audio-status").textContent = `تعذّر تحميل الصوت: ${err.message}`;
       }
     }
 
+    function syncAudioDurationUI() {
+      if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+        $("scrubber").max = audioEl.duration;
+        $("time-txt").textContent = `${fmtTime(audioEl.currentTime || 0)} / ${fmtTime(audioEl.duration)}`;
+      } else {
+        const fallbackDur = Number(currentClip?.duration || 0);
+        $("scrubber").max = fallbackDur > 0 ? fallbackDur : 100;
+        $("time-txt").textContent = `${fmtTime(audioEl.currentTime || 0)} / ${fmtTime(fallbackDur > 0 ? fallbackDur : 0)}`;
+      }
+    }
+
+    // معالجة مشكلة عدم محدودية المدة (Infinity) لملفات WebM المسجّلة عبر MediaRecorder (H15)
     audioEl.addEventListener("loadedmetadata", () => {
-      $("scrubber").max = audioEl.duration || 100;
-      $("time-txt").textContent = `${fmtTime(0)} / ${fmtTime(audioEl.duration)}`;
       $("audio-status").textContent = "";
+      if (!Number.isFinite(audioEl.duration) || audioEl.duration <= 0) {
+        fixingAudioDuration = true;
+        const detach = () => {
+          audioEl.removeEventListener("durationchange", onDurationFixed);
+          audioEl.removeEventListener("timeupdate", onDurationFixed);
+          fixingAudioDuration = false;
+        };
+        const onDurationFixed = () => {
+          if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+            detach();
+            cleanupDurationFix = null;
+            try { audioEl.currentTime = 0; } catch (e) {}
+            $("scrubber").value = 0;
+            syncAudioDurationUI();
+          }
+        };
+        cleanupDurationFix = detach;
+        audioEl.addEventListener("durationchange", onDurationFixed);
+        audioEl.addEventListener("timeupdate", onDurationFixed);
+        try {
+          audioEl.currentTime = 1e101;
+        } catch (e) {
+          detach();
+          cleanupDurationFix = null;
+          syncAudioDurationUI();
+        }
+      } else {
+        syncAudioDurationUI();
+      }
     });
     audioEl.addEventListener("timeupdate", () => {
+      if (fixingAudioDuration) return;
       if (!Number.isFinite(audioEl.duration)) return;
       $("scrubber").value = audioEl.currentTime;
       $("time-txt").textContent = `${fmtTime(audioEl.currentTime)} / ${fmtTime(audioEl.duration)}`;
@@ -1073,17 +1173,15 @@
     audioEl.addEventListener("pause", () => ($("btn-play").textContent = "تشغيل"));
     audioEl.addEventListener("error", () => {
       if (!currentClip || demoMode) return;
-      if (!audioFallbackTried && currentClip.file_id) {
-        audioFallbackTried = true;
-        fetchAudioFallback(currentClip.file_id);
-      } else {
-        $("audio-status").textContent = "تعذّر تشغيل الصوت.";
-      }
+      $("audio-status").textContent = "تعذّر تشغيل الصوت.";
     });
 
     function togglePlay() { audioEl.paused ? audioEl.play().catch(() => {}) : audioEl.pause(); }
     function replay3() { audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - 3); }
-    function forward3() { audioEl.currentTime = Math.min(audioEl.duration || 0, (audioEl.currentTime || 0) + 3); }
+    function forward3() {
+      const maxT = Number.isFinite(audioEl.duration) ? audioEl.duration : (audioEl.currentTime || 0) + 3;
+      audioEl.currentTime = Math.min(maxT, (audioEl.currentTime || 0) + 3);
+    }
 
     $("btn-play").addEventListener("click", togglePlay);
     $("btn-replay3").addEventListener("click", replay3);
@@ -1179,6 +1277,7 @@
         ? "إضافة كلمة زائدة في بداية النص"
         : `إضافة كلمة زائدة بعد «${flatWords[afterIdx]?.text || ""}»`;
       $("gp-word-input").value = "";
+      $("gp-msg").classList.add("hidden");
       gapTs = null;
       updateTsUI("gp", null);
       $("gap-panel").classList.remove("hidden");
@@ -1192,7 +1291,12 @@
     $("gp-ts-clear").addEventListener("click", () => { gapTs = null; updateTsUI("gp", null); });
     $("gp-save").addEventListener("click", () => {
       if (activeGapIdx === null) return;
-      const observed = $("gp-word-input").value.trim();
+      $("gp-msg").classList.add("hidden");
+      const observed = normalizeText($("gp-word-input").value);
+      if (!observed) {
+        $("gp-word-input").focus();
+        return showNotice($("gp-msg"), "notice-red", "يرجى كتابة الكلمة المضافة قبل الحفظ.");
+      }
       errors.push({
         id: "E" + Date.now() + Math.random().toString(36).slice(2, 5),
         level: "word",
@@ -1202,9 +1306,8 @@
         observed,
         timestamp: gapTs
       });
-      readTextDirty = false;
       closePanels();
-      renderAll();
+      applyErrorChangeToReadText();
     });
 
     function openWordPanel(wIdx) {
@@ -1221,6 +1324,8 @@
       selectWordType("إبدال");
       $("wp-detail-input").value = "";
       $("wp-note-input").value = "";
+      $("wp-msg").classList.add("hidden");
+      $("le-msg").classList.add("hidden");
       wordTs = null;
       updateTsUI("wp", null);
 
@@ -1246,12 +1351,13 @@
 
     function selectWordType(type) {
       selectedWordType = type;
+      $("wp-msg").classList.add("hidden");
       document.querySelectorAll("#word-type-btns .choice-btn").forEach((b) => {
         b.classList.toggle("active-teal", b.dataset.wtype === type);
       });
       const labels = {
-        "إبدال": "ماذا قرأ؟",
-        "تكرار": "تفصيل التكرار (اختياري)",
+        "إبدال": "ماذا قرأ؟ *",
+        "تكرار": "اللفظ المكرر إن اختلف (اختياري — اتركه فارغاً لتكرار الكلمة نفسها)",
         "تصحيح ذاتي": "ما قاله قبل التصحيح (اختياري)",
         "غير ذلك": "وصف الخطأ"
       };
@@ -1273,8 +1379,16 @@
 
     $("wp-save").addEventListener("click", () => {
       if (activeWordIdx === null) return;
+      $("wp-msg").classList.add("hidden");
       const w = flatWords[activeWordIdx];
-      const observed = $("wp-detail-wrap").classList.contains("hidden") ? "" : $("wp-detail-input").value.trim();
+      const rawDetail = $("wp-detail-wrap").classList.contains("hidden") ? "" : $("wp-detail-input").value.trim();
+      const observed = (selectedWordType === "إبدال" || selectedWordType === "تكرار")
+        ? normalizeText(rawDetail)
+        : rawDetail;
+      if (selectedWordType === "إبدال" && !observed) {
+        $("wp-detail-input").focus();
+        return showNotice($("wp-msg"), "notice-red", "يرجى كتابة الكلمة المقروءة في حقل «ماذا قرأ؟» قبل الحفظ.");
+      }
       const note = $("wp-note-input").value.trim();
       errors.push({
         id: "E" + Date.now() + Math.random().toString(36).slice(2, 5),
@@ -1286,9 +1400,8 @@
         note,
         timestamp: wordTs
       });
-      readTextDirty = false;
       closePanels();
-      renderAll();
+      applyErrorChangeToReadText();
     });
 
     function renderLetterGrid() {
@@ -1310,13 +1423,27 @@
       });
     }
 
+    function selectLetterPos(pos) {
+      selectedLetterPos = pos === "before" ? "before" : "after";
+      document.querySelectorAll("#le-pos-btns .chip-sm").forEach((b) => {
+        b.classList.toggle("active", b.dataset.lpos === selectedLetterPos);
+      });
+    }
+
+    document.querySelectorAll("#le-pos-btns .chip-sm").forEach((b) => {
+      b.addEventListener("click", () => selectLetterPos(b.dataset.lpos));
+    });
+
     function openLetterEditor(lIdx) {
       selectedLetterIdx = lIdx;
       $("le-selected-char").textContent = currentClusters[lIdx];
       selectedHaraka = "";
       selectedPronSubtype = "";
+      selectedLetterPos = "after";
+      selectLetterPos("after");
       $("le-char-input").value = "";
       $("le-pron-detail").value = "";
+      $("le-msg").classList.add("hidden");
       letterTs = null;
       updateTsUI("le", null);
       selectLetterType("خطأ حركة");
@@ -1326,18 +1453,20 @@
 
     function selectLetterType(type) {
       selectedLetterType = type;
+      $("le-msg").classList.add("hidden");
       document.querySelectorAll("#letter-type-btns .choice-btn").forEach((b) => {
         b.classList.toggle("active-teal", b.dataset.ltype === type);
       });
       $("le-haraka-wrap").classList.toggle("hidden", type !== "خطأ حركة");
       $("le-char-wrap").classList.toggle("hidden", type !== "إبدال حرف" && type !== "زيادة حرف");
+      $("le-pos-wrap").classList.toggle("hidden", type !== "زيادة حرف");
       $("le-pron-wrap").classList.toggle("hidden", type !== "خطأ مخرج أو صفة");
 
       if (type === "إبدال حرف") {
-        $("le-char-label").textContent = "الحرف المقروء";
+        $("le-char-label").textContent = "الحرف المقروء *";
         $("confusion-chips").classList.remove("hidden");
       } else if (type === "زيادة حرف") {
-        $("le-char-label").textContent = "الحرف المضاف";
+        $("le-char-label").textContent = "الحرف المضاف *";
         $("confusion-chips").classList.add("hidden");
       }
       renderSubChips();
@@ -1355,7 +1484,11 @@
         b.type = "button";
         b.className = "chip-sm" + (selectedHaraka === h ? " active" : "");
         b.textContent = h;
-        b.addEventListener("click", () => { selectedHaraka = h; renderSubChips(); });
+        b.addEventListener("click", () => {
+          selectedHaraka = h;
+          $("le-msg").classList.add("hidden");
+          renderSubChips();
+        });
         hBox.appendChild(b);
       });
 
@@ -1366,7 +1499,10 @@
         b.type = "button";
         b.className = "chip-sm";
         b.textContent = ch;
-        b.addEventListener("click", () => { $("le-char-input").value = ch; });
+        b.addEventListener("click", () => {
+          $("le-char-input").value = ch;
+          $("le-msg").classList.add("hidden");
+        });
         cBox.appendChild(b);
       });
 
@@ -1387,16 +1523,35 @@
 
     $("le-save").addEventListener("click", () => {
       if (activeWordIdx === null || selectedLetterIdx === null) return;
+      $("le-msg").classList.add("hidden");
       const w = flatWords[activeWordIdx];
       let observed = "";
-      if (selectedLetterType === "خطأ حركة") observed = selectedHaraka;
-      else if (selectedLetterType === "إبدال حرف" || selectedLetterType === "زيادة حرف") observed = $("le-char-input").value.trim();
-      else if (selectedLetterType === "خطأ مخرج أو صفة") {
+      if (selectedLetterType === "خطأ حركة") {
+        if (!selectedHaraka) {
+          return showNotice($("le-msg"), "notice-red", "يرجى اختيار الحركة المقروءة.");
+        }
+        observed = selectedHaraka;
+      } else if (selectedLetterType === "إبدال حرف") {
+        const cleanChar = normalizeText($("le-char-input").value).replace(/\s+/g, "");
+        const basePart = Array.from(cleanChar).filter((c) => !/\p{M}/u.test(c)).join("");
+        if (!basePart) {
+          $("le-char-input").focus();
+          return showNotice($("le-msg"), "notice-red", "يرجى كتابة الحرف المقروء.");
+        }
+        observed = basePart;
+      } else if (selectedLetterType === "زيادة حرف") {
+        const cleanChar = normalizeText($("le-char-input").value).replace(/\s+/g, "");
+        if (!cleanChar) {
+          $("le-char-input").focus();
+          return showNotice($("le-msg"), "notice-red", "يرجى كتابة الحرف المضاف.");
+        }
+        observed = cleanChar;
+      } else if (selectedLetterType === "خطأ مخرج أو صفة") {
         const det = $("le-pron-detail").value.trim();
         observed = [selectedPronSubtype, det].filter(Boolean).join(" — ");
       }
 
-      errors.push({
+      const errObj = {
         id: "E" + Date.now() + Math.random().toString(36).slice(2, 5),
         level: "letter",
         type: selectedLetterType,
@@ -1405,9 +1560,14 @@
         target: `${w.text} [${currentClusters[selectedLetterIdx]}]`,
         observed,
         timestamp: letterTs
-      });
+      };
+      if (selectedLetterType === "زيادة حرف") {
+        errObj.position = selectedLetterPos;
+      }
+
+      errors.push(errObj);
       closePanels();
-      renderAll();
+      applyErrorChangeToReadText();
     });
 
     function updateTsUI(prefix, val) {
@@ -1425,36 +1585,161 @@
     // =========================================================
     // 7. ERRORS LIST, AUTO-BUILT READ_TEXT & JSON PREVIEW
     // =========================================================
-    function autoBuildReadText() {
-      const outLines = parsedLines.map((lineWords, lIdx) => {
-        const tokens = [];
-        if (lIdx === 0) {
-          errors
-            .filter((e) => e.level === "word" && e.type === "زيادة" && e.after_word_index === -1)
-            .forEach((ins) => tokens.push(ins.observed || "[زيادة]"));
-        }
-        lineWords.forEach((w) => {
-          const wErrs = errors.filter((e) => e.level === "word" && e.word_index === w.idx);
-          const omitted = wErrs.some((e) => e.type === "حذف");
-          const sub = wErrs.find((e) => e.type === "إبدال");
-          const rep = wErrs.find((e) => e.type === "تكرار");
+    const HARAKA_UNICODE_MAP = {
+      "فتحة": "\u064E",
+      "ضمة": "\u064F",
+      "كسرة": "\u0650",
+      "سكون": "\u0652",
+      "تنوين فتح": "\u064B",
+      "تنوين ضم": "\u064C",
+      "تنوين كسر": "\u064D"
+    };
 
-          if (!omitted) {
-            const spoken = sub && sub.observed ? sub.observed : w.text;
-            tokens.push(spoken);
-            if (rep) tokens.push(rep.observed || spoken);
-          }
+    function applyHarakaToCluster(cluster, harakaName) {
+      const chars = Array.from(String(cluster || "").normalize("NFC"));
+      const base = chars.filter((c) => !/\p{M}/u.test(c)).join("");
+      const marks = chars.filter((c) => /\p{M}/u.test(c));
+      const hasShadda = marks.includes("\u0651");
 
-          errors
-            .filter((e) => e.level === "word" && e.type === "زيادة" && e.after_word_index === w.idx)
-            .forEach((ins) => tokens.push(ins.observed || "[زيادة]"));
-        });
-        return tokens.join(" ");
-      });
-      return outLines.join("\n").trim();
+      if (harakaName === "بدون حركة") {
+        return base.normalize("NFC");
+      }
+      if (harakaName === "شدة") {
+        const keptVowels = marks.filter((m) => m !== "\u0651" && m !== "\u0652").join("");
+        return (base + "\u0651" + keptVowels).normalize("NFC");
+      }
+      if (harakaName === "سكون") {
+        return (base + "\u0652").normalize("NFC");
+      }
+      const mark = HARAKA_UNICODE_MAP[harakaName];
+      if (mark) {
+        return (base + (hasShadda ? "\u0651" : "") + mark).normalize("NFC");
+      }
+      return String(cluster || "").normalize("NFC");
     }
 
-    $("read-text-input").addEventListener("input", () => { readTextDirty = true; refreshJsonDrawer(); });
+    function applyLetterErrorsToWord(wordText, letterErrors) {
+      if (!letterErrors || letterErrors.length === 0) return wordText;
+      const clusters = splitArabicClusters(wordText);
+      const slots = clusters.map((c) => ({
+        before: [],
+        cluster: c,
+        deleted: false,
+        after: []
+      }));
+
+      letterErrors.forEach((e) => {
+        const li = Number(e.letter_index);
+        if (!Number.isInteger(li) || li < 0 || li >= slots.length) return;
+        const slot = slots[li];
+
+        if (e.type === "حذف حرف") {
+          slot.deleted = true;
+        } else if (e.type === "إبدال حرف") {
+          if (!slot.deleted) {
+            const obsNorm = normalizeText(e.observed).replace(/\s+/g, "");
+            const newBase = Array.from(obsNorm).filter((ch) => !/\p{M}/u.test(ch)).join("");
+            if (newBase) {
+              const existingMarks = Array.from(slot.cluster).filter((ch) => /\p{M}/u.test(ch)).join("");
+              slot.cluster = (newBase + existingMarks).normalize("NFC");
+            }
+          }
+        } else if (e.type === "خطأ حركة") {
+          if (!slot.deleted && e.observed) {
+            slot.cluster = applyHarakaToCluster(slot.cluster, e.observed);
+          }
+        } else if (e.type === "زيادة حرف") {
+          const insChars = normalizeText(e.observed).replace(/\s+/g, "");
+          if (insChars) {
+            if (e.position === "before") {
+              slot.before.push(insChars);
+            } else {
+              slot.after.push(insChars);
+            }
+          }
+        }
+        // "خطأ مخرج أو صفة" لا يغيّر النص المكتوب
+      });
+
+      return slots
+        .map((s) => s.before.join("") + (s.deleted ? "" : s.cluster) + s.after.join(""))
+        .join("")
+        .normalize("NFC");
+    }
+
+    function autoBuildReadText() {
+      const tokens = [];
+      errors
+        .filter((e) => e.level === "word" && e.type === "زيادة" && e.after_word_index === -1)
+        .forEach((ins) => {
+          const insWord = normalizeText(ins.observed);
+          if (insWord) tokens.push(insWord);
+        });
+
+      flatWords.forEach((w) => {
+        const wErrs = errors.filter((e) => e.level === "word" && e.word_index === w.idx && e.type !== "زيادة");
+        const omitted = wErrs.some((e) => e.type === "حذف");
+        const sub = wErrs.find((e) => e.type === "إبدال");
+        const rep = wErrs.find((e) => e.type === "تكرار");
+
+        // إذا كان على الكلمة حذف أو إبدال على مستوى الكلمة نتجاهل أخطاء الحروف عليها (H7/H10)
+        if (!omitted) {
+          let spoken = "";
+          if (sub) {
+            spoken = normalizeText(sub.observed);
+          } else {
+            const lErrs = errors.filter((e) => e.level === "letter" && e.word_index === w.idx);
+            spoken = normalizeText(applyLetterErrorsToWord(w.text, lErrs));
+          }
+          if (spoken) {
+            tokens.push(spoken);
+          }
+          if (rep) {
+            const repSpoken = normalizeText(rep.observed) || spoken;
+            if (repSpoken) tokens.push(repSpoken);
+          }
+        }
+
+        errors
+          .filter((e) => e.level === "word" && e.type === "زيادة" && e.after_word_index === w.idx)
+          .forEach((ins) => {
+            const insWord = normalizeText(ins.observed);
+            if (insWord) tokens.push(insWord);
+          });
+      });
+
+      return normalizeText(tokens.join(" "));
+    }
+
+    function updateReadTextSourceUI() {
+      const pill = $("read-text-source-pill");
+      if (!pill) return;
+      if (readTextSource === "manual") {
+        pill.textContent = "تعديل يدوي";
+        pill.className = "pill pill-amber";
+      } else {
+        pill.textContent = "تلقائي";
+        pill.className = "pill pill-teal";
+      }
+    }
+
+    function applyErrorChangeToReadText() {
+      if (readTextSource === "manual") {
+        const overwrite = window.confirm(
+          "لقد عدّلت «النص المقروء» يدوياً. هل تريد إعادة بنائه تلقائياً من الأخطاء المسجّلة واستبدال تعديلك اليدوي؟"
+        );
+        if (overwrite) {
+          readTextSource = "auto";
+        }
+      }
+      renderAll();
+    }
+
+    $("read-text-input").addEventListener("input", () => {
+      readTextSource = "manual";
+      updateReadTextSourceUI();
+      refreshJsonDrawer();
+    });
 
     function renderErrorsList() {
       $("err-count").textContent = String(errors.length);
@@ -1470,12 +1755,15 @@
         const lvlPill = e.level === "letter"
           ? `<span class="pill pill-blue">حرف</span>`
           : `<span class="pill pill-amber">كلمة</span>`;
+        const posLabel = e.type === "زيادة حرف"
+          ? ` <span style="color:var(--muted);">[${e.position === "before" ? "قبل الحرف" : "بعد الحرف"}]</span>`
+          : "";
         const obsHtml = e.observed ? `<span>← ${esc(e.observed)}</span>` : "";
         const noteHtml = e.note ? `<span style="color:var(--muted);">(${esc(e.note)})</span>` : "";
 
         const left = document.createElement("div");
         left.className = "flex-wrap";
-        left.innerHTML = `${lvlPill} <strong>${esc(e.type)}</strong> <span>(${esc(e.target)})</span> ${obsHtml} ${noteHtml}`;
+        left.innerHTML = `${lvlPill} <strong>${esc(e.type)}</strong>${posLabel} <span>(${esc(e.target)})</span> ${obsHtml} ${noteHtml}`;
 
         const right = document.createElement("div");
         right.className = "flex-wrap";
@@ -1500,8 +1788,7 @@
         delBtn.title = "حذف";
         delBtn.addEventListener("click", () => {
           errors = errors.filter((x) => x.id !== e.id);
-          readTextDirty = false;
-          renderAll();
+          applyErrorChangeToReadText();
         });
         right.appendChild(delBtn);
 
@@ -1529,7 +1816,8 @@
         rejected: clipFlags.rejected,
         rejection_reason,
         errors_json: errors,
-        read_text: $("read-text-input").value.replace(/[^\p{L}\p{M}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim(),
+        read_text: normalizeText($("read-text-input").value),
+        read_text_source: readTextSource,
         note: $("clip-note").value.trim()
       };
     }
@@ -1549,9 +1837,10 @@
     function renderAll() {
       renderReferenceText();
       renderErrorsList();
-      if (!readTextDirty) {
+      if (readTextSource === "auto") {
         $("read-text-input").value = autoBuildReadText();
       }
+      updateReadTextSourceUI();
       refreshJsonDrawer();
     }
 
@@ -1583,9 +1872,33 @@
       $("btn-edit-prev").disabled = sessionHistory.length === 0;
     }
 
+    function validateErrorsForSave() {
+      for (const e of errors) {
+        if (e.level === "word" && e.type === "زيادة" && !normalizeText(e.observed)) {
+          return "توجد كلمة زائدة بدون كتابة الكلمة المقروءة. يرجى تحديدها أو حذف الخطأ قبل الحفظ.";
+        }
+        if (e.level === "word" && e.type === "إبدال" && !normalizeText(e.observed)) {
+          return "يوجد خطأ إبدال كلمة بدون كتابة الكلمة المقروءة. يرجى تحديدها أو حذف الخطأ قبل الحفظ.";
+        }
+        if (e.level === "letter" && e.type === "خطأ حركة" && !String(e.observed || "").trim()) {
+          return "يوجد خطأ حركة بدون اختيار الحركة المقروءة. يرجى استكماله أو حذفه قبل الحفظ.";
+        }
+        if (e.level === "letter" && (e.type === "إبدال حرف" || e.type === "زيادة حرف") && !normalizeText(e.observed).replace(/\s+/g, "")) {
+          return "يوجد خطأ إبدال أو زيادة حرف بدون تحديد الحرف. يرجى استكماله أو حذفه قبل الحفظ.";
+        }
+      }
+      return "";
+    }
+
     async function saveAndNext() {
+      if (isSavingLabel) return;
       if (!currentClip || $("work-main").classList.contains("hidden")) return;
       $("save-msg").classList.add("hidden");
+
+      const validationErr = validateErrorsForSave();
+      if (validationErr) {
+        return showNotice($("save-msg"), "notice-red", validationErr);
+      }
 
       const payload = buildPayload();
       if (clipFlags.rejected && !payload.rejection_reason) {
@@ -1593,7 +1906,9 @@
         return showNotice($("save-msg"), "notice-red", "يرجى كتابة سبب الرفض.");
       }
 
+      isSavingLabel = true;
       $("btn-save-next").disabled = true;
+      $("btn-skip").disabled = true;
       let savedLabelId = editingLabelId;
 
       try {
@@ -1611,6 +1926,7 @@
           clipFlags: { ...clipFlags },
           rejection_reason: payload.rejection_reason,
           read_text: payload.read_text,
+          read_text_source: payload.read_text_source,
           note: payload.note
         });
 
@@ -1624,12 +1940,14 @@
         backupLabelLocally(payload);
         showNotice($("save-msg"), "notice-red", `تعذّر الإرسال للخادم (${err.message}). تم حفظ نسخة احتياطية محلياً ويمكنك إعادة المحاولة.`);
       } finally {
+        isSavingLabel = false;
         $("btn-save-next").disabled = false;
+        $("btn-skip").disabled = false;
       }
     }
 
     function editPrevious() {
-      if (!sessionHistory.length) return;
+      if (isSavingLabel || !sessionHistory.length) return;
       const prev = sessionHistory.pop();
       updatePrevButton();
       loadClip(prev.clip, prev);
@@ -1637,6 +1955,7 @@
 
     $("btn-save-next").addEventListener("click", saveAndNext);
     $("btn-skip").addEventListener("click", () => {
+      if (isSavingLabel) return;
       if (currentClip) skippedIds.add(currentClip.recording_id);
       fetchNextClip();
     });
