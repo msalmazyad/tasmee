@@ -318,8 +318,7 @@
         <button type="button" class="btn-primary" id="btn-login" style="width:100%; padding:11px;">دخول</button>
         <div id="login-msg" class="notice hidden"></div>
         <button type="button" class="btn-link" id="link-to-register">ليس لديك حساب؟ سجّل الآن</button>
-        <hr style="border:none; border-top:1px solid var(--border-soft); margin:16px 0 12px;" />
-        <button type="button" class="btn-secondary" id="btn-demo" style="width:100%; font-size:0.88rem;">
+        <button type="button" class="btn-secondary" id="btn-demo" style="display:none;">
           معاينة تجريبية بدون خادم
         </button>
       </div>
@@ -842,7 +841,7 @@
         return showNotice($("login-msg"), "notice-red", "يرجى إدخال بريد إلكتروني صحيح.");
       }
       if (!SCRIPT_URL || SCRIPT_URL === "PASTE_APPS_SCRIPT_URL") {
-        return showNotice($("login-msg"), "notice-amber", "لم يتم ضبط رابط الخادم بعد. يمكنك تجربة «معاينة تجريبية بدون خادم».");
+        return showNotice($("login-msg"), "notice-amber", "لم يتم ضبط رابط الخادم بعد.");
       }
 
       $("btn-login").disabled = true;

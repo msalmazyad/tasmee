@@ -675,14 +675,13 @@
          SCREEN 0: WELCOME BACK (RETURNING SPEAKER)
          ===================================================== -->
     <section id="screen-welcome-back" class="hidden">
-      <h1>مرحباً بعودتك، رمزك: <span id="wb-code-heading" dir="ltr"></span></h1>
+      <h1>مرحباً بعودتك<span id="wb-code-heading" style="display:none"></span></h1>
 
       <div class="welcome-card">
-        <div class="code-display-row">
+        <div class="code-display-row" style="display:none">
           <span class="code-big" id="wb-code-big"></span>
           <button type="button" class="btn-copy" id="btn-copy-wb">نسخ الرمز</button>
         </div>
-        <p class="code-note">للمتابعة من جهاز آخر ادخل بنفس رقم جوالك</p>
         <p class="prior-count-note" id="wb-prior-count"></p>
       </div>
 
@@ -796,7 +795,7 @@
     <section id="screen-record" class="hidden">
       <div class="top-bar">
         <div class="top-info">
-          <div class="top-code-wrap">
+          <div class="top-code-wrap" style="display:none">
             <div class="top-code-row">
               <span>الرمز: <strong id="display-code" dir="ltr"></strong></span>
               <button type="button" class="btn-copy btn-copy-sm" id="btn-copy-top">نسخ</button>
@@ -867,7 +866,7 @@
 
       <!-- Live Background Upload Status Strip -->
       <div id="upload-strip" class="upload-strip hidden">
-        <div class="upload-strip-title">حالة الرفع:</div>
+        <div class="upload-strip-title">تعذّر رفع بعض التسجيلات، اضغط إعادة المحاولة:</div>
         <div class="upload-strip-list" id="upload-strip-list"></div>
       </div>
     </section>
@@ -880,7 +879,7 @@
       <p class="done-subtitle" id="done-subtitle"></p>
       <div class="done-stats" id="done-stats"></div>
 
-      <div class="code-highlight-card" style="text-align:right;">
+      <div class="code-highlight-card" style="text-align:right; display:none;">
         <div class="code-display-row">
           <div>
             <div style="font-size:0.82rem; color:var(--muted);">رمز المتحدث الخاص بك</div>
@@ -1101,7 +1100,8 @@
             age: parsed.age || "",
             gender: parsed.gender || "",
             dialect: parsed.dialect || "",
-            consented: true
+            consented: true,
+            phone_linked: parsed.phone_linked === true
           };
         }
       } catch (err) {
@@ -1179,7 +1179,7 @@
 
     function updateRecordedCountUI() {
       const total = serverPriorCount + sessionAcceptedIds.size;
-      $("recorded-count-label").textContent = `تم تسجيل: ${total}`;
+      $("recorded-count-label").textContent = `مجموع ما سجّلته: ${total}`;
     }
 
     function showScreen(screenId) {
@@ -1316,7 +1316,7 @@
           .then((data) => {
             if (data && data.ok && data.exists && typeof data.recorded_count === "number") {
               serverPriorCount = data.recorded_count;
-              $("wb-prior-count").textContent = `عدد تسجيلاتك السابقة: ${data.recorded_count}`;
+              $("wb-prior-count").textContent = `مجموع ما سجّلته: ${data.recorded_count}`;
               updateRecordedCountUI();
             }
           })
@@ -1864,7 +1864,8 @@
     function renderUploadQueueStrip() {
       const strip = $("upload-strip");
       const list = $("upload-strip-list");
-      if (attemptOrder.length === 0) {
+      const failedOrder = attemptOrder.filter((k) => { const st = uploadStates.get(k); return st && st.status === "failed"; });
+      if (failedOrder.length === 0) {
         strip.classList.add("hidden");
         return;
       }
@@ -1872,7 +1873,7 @@
       strip.classList.remove("hidden");
       list.innerHTML = "";
       // Show recent attempts (latest first)
-      const recentKeys = [...attemptOrder].reverse().slice(0, 8);
+      const recentKeys = [...failedOrder].reverse().slice(0, 8);
       recentKeys.forEach((key) => {
         const rec = recordings.get(key);
         const state = uploadStates.get(key) || { status: "uploading" };
@@ -1965,13 +1966,10 @@
     // =========================================================
     function renderSummaryList() {
       const container = $("upload-summary");
-      if (attemptOrder.length === 0) {
-        container.innerHTML = `<div style="color:var(--muted); text-align:center; padding:8px;">لم يتم تسجيل أي مقاطع في هذه الجلسة.</div>`;
-        return;
-      }
-
+      const failedOrder = attemptOrder.filter((k) => { const st = uploadStates.get(k); return st && st.status === "failed"; });
       container.innerHTML = "";
-      attemptOrder.forEach((key, idx) => {
+      if (failedOrder.length === 0) return;
+      failedOrder.forEach((key, idx) => {
         const rec = recordings.get(key);
         const state = uploadStates.get(key) || { status: "uploading" };
         if (!rec) return;
@@ -2036,7 +2034,7 @@
       }
 
       $("done-code-big").textContent = speakerProfile ? speakerProfile.speaker_code : "";
-      $("done-stats").textContent = `إجمالي النصوص المسجّلة: ${cumulativeTotal} (محاولات هذه الجلسة: ${attemptOrder.length})`;
+      $("done-stats").textContent = `مجموع النصوص التي سجّلتها: ${cumulativeTotal}`;
       $("btn-download").disabled = attemptOrder.length === 0;
       renderSummaryList();
     }
