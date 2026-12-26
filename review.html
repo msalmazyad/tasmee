@@ -2,345 +2,256 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>أداة المراجعة اللغوية للتسجيلات العربية</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>تسميع: تدقيق التسجيلات</title>
+  <meta name="theme-color" content="#1b2a7a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f4f6f8;
-      --surface: #ffffff;
-      --surface-alt: #f8fafc;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #cbd5e1;
-      --border-soft: #e2e8f0;
-      --primary: #0f766e;
-      --primary-hover: #115e59;
-      --primary-soft: #f0fdfa;
-      --primary-border: #99f6e4;
-      --blue-bg: #eff6ff;
-      --blue-border: #93c5fd;
-      --blue-text: #1d4ed8;
-      --green-bg: #f0fdf4;
-      --green-border: #86efac;
-      --green-text: #15803d;
-      --amber-bg: #fffbeb;
-      --amber-border: #fcd34d;
-      --amber-text: #b45309;
-      --red-bg: #fef2f2;
-      --red-border: #fca5a5;
-      --red-text: #b91c1c;
-      --radius: 14px;
-      --radius-sm: 9px;
-      --font-ui: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-      --font-ar: "Amiri", "Traditional Arabic", "Geeza Pro", "Noto Naskh Arabic", serif;
+      color-scheme: light dark;
+      --bg: light-dark(#f6f7fb, #0c1124);
+      --band: light-dark(#1b2a7a, #0a0f22);
+      --band-ink: #f4f5fb;
+      --surface: light-dark(#ffffff, #141a35);
+      --surface-alt: light-dark(#f3f5fc, #11172f);
+      --text: light-dark(#14131a, #eef0fa);
+      --muted: light-dark(#5b5f72, #a3a8c3);
+      --border: light-dark(#d9dceb, #2b3359);
+      --border-soft: light-dark(#e8eaf3, #222a4c);
+      --primary: light-dark(#1f3fbf, #8ea2ff);
+      --on-primary: light-dark(#ffffff, #0c1124);
+      --primary-soft: light-dark(#eef1fd, #1a2350);
+      --word-err: #e0452c;
+      --word-err-soft: light-dark(#fdecea, #3a1a17);
+      --letter-err: light-dark(#b7791f, #f2c14e);
+      --letter-err-soft: light-dark(#fdf4e1, #3a2d10);
+      --omit: light-dark(#6b6f85, #8a8fae);
+      --ok: light-dark(#13795b, #5fd3a6);
+      --ok-soft: light-dark(#e7f6f0, #12302a);
+      --red-text: light-dark(#b42318, #ff8a7a);
+      --font-ui: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+      --font-ar: "Amiri", "Traditional Arabic", "Times New Roman", serif;
+      --font-brand: "Reem Kufi", "IBM Plex Sans Arabic", sans-serif;
     }
-
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font-ui);
-      line-height: 1.6;
-      min-height: 100vh;
-    }
+    :root[data-theme=light] { color-scheme: light; }
+    :root[data-theme=dark] { color-scheme: dark; }
+    * { box-sizing: border-box; min-width: 0; margin: 0; }
+    body { background: var(--bg); color: var(--text); font: 16px/1.55 var(--font-ui); overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
     .hidden { display: none !important; }
+    h1 { font-size: 26px; line-height: 1.25; font-weight: 700; }
+    h2 { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
 
-    .app { max-width: 920px; margin: 0 auto; padding: 14px; }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border-soft);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 12px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    /* ---------- Band ---------- */
+    .band { background: var(--band); color: var(--band-ink); padding: 12px max(4vw, 16px); position: relative; overflow: hidden; }
+    .band-in { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: relative; }
+    .brand { font-family: var(--font-brand); font-size: 24px; line-height: 1; }
+    .brand small { font-family: var(--font-ui); font-size: 14px; opacity: .8; margin-inline-start: 8px; font-weight: 500; }
+    .band svg.orn { position: absolute; inset-inline-start: -40px; top: -70px; width: 240px; opacity: .12; pointer-events: none; }
+    .hdr-tools { display: none; align-items: center; gap: 8px; flex-wrap: wrap; }
+    body:has(#screen-work:not(.hidden)) .hdr-tools { display: flex; }
+    .hdr-tools .pill { background: rgba(255,255,255,.12); color: var(--band-ink); border-color: transparent; }
+    .hdr-tools button { background: rgba(255,255,255,.1); color: var(--band-ink); border: 1px solid rgba(255,255,255,.25); border-radius: 10px; min-height: 36px; padding: 4px 12px; font-size: 14px; font-weight: 600; }
+    .hdr-tools button:disabled { display: none; }
+    @media (max-width: 700px) { .band { padding-block: 8px; } .brand small { display: none; } .hdr-tools { gap: 6px; } .hdr-tools .pill { font-size: 12.5px; padding: 2px 10px; } .hdr-tools button { min-height: 34px; padding: 2px 10px; } }
+
+    .app { max-width: 1240px; margin: 0 auto; padding: 16px max(3vw, 12px) 48px; }
+
+    /* ---------- Generic UI ---------- */
+    .card { background: var(--surface); border: 1px solid var(--border-soft); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .flex-wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .hint { color: var(--muted); font-size: 14px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+    input[type=text], input[type=email], input[type=number], select, textarea {
+      width: 100%; min-height: 46px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-alt); padding: 9px 12px; font-size: 16px;
+    }
+    textarea { resize: vertical; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+    .checkbox-row { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 12px; font-weight: 600; }
+    .checkbox-row input { width: 22px; height: 22px; accent-color: var(--primary); }
+    .btn-primary, .btn-secondary, .btn-outline, .btn-danger {
+      min-height: 44px; border-radius: 12px; padding: 8px 16px; font-weight: 600; font-size: 15px; border: 1px solid transparent;
+    }
+    .btn-primary { background: var(--primary); color: var(--on-primary); }
+    .btn-secondary { background: var(--surface-alt); border-color: var(--border); }
+    .btn-outline { background: transparent; border-color: var(--primary); color: var(--primary); }
+    .btn-danger { background: transparent; border-color: var(--word-err); color: var(--word-err); }
+    .btn-sm { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+    .btn-primary:disabled, .btn-secondary:disabled, .btn-outline:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-link { background: none; border: 0; color: var(--primary); text-decoration: underline; text-underline-offset: 4px; min-height: 44px; width: 100%; margin-top: 8px; font-weight: 600; }
+    .pill { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 3px 12px; font-size: 13.5px; font-weight: 600; border: 1px solid var(--border); background: var(--surface-alt); }
+    .pill-teal { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
+    .pill-amber { background: var(--letter-err-soft); color: var(--letter-err); border-color: transparent; }
+    .pill-blue { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
+    .pill-red { background: var(--word-err-soft); color: var(--word-err); border-color: transparent; }
+    .notice { margin-top: 12px; padding: 10px 14px; border-radius: 12px; font-size: 14.5px; background: var(--primary-soft); }
+    .notice-red { background: var(--word-err-soft); color: var(--red-text); }
+    .notice-amber { background: var(--letter-err-soft); color: var(--letter-err); }
+    .notice-teal { background: var(--ok-soft); color: var(--ok); }
+    .success-box { background: var(--ok-soft); color: var(--ok); border-radius: 12px; padding: 16px; text-align: center; }
+    .email-highlight { font-weight: 700; direction: ltr; unicode-bidi: isolate; }
+
+    /* ---------- Auth ---------- */
+    .auth-wrap { max-width: 440px; margin: 24px auto; }
+    .auth-wrap .card { padding: 24px; }
+    .auth-wrap h1 { margin-bottom: 6px; }
+    .auth-lead { color: var(--muted); margin-bottom: 18px; font-size: 15px; }
+
+    /* ---------- Workspace layout ---------- */
+    .work-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+    .work-grid > * { margin-bottom: 0; }
+    .side { display: grid; gap: 14px; }
+    @media (min-width: 980px) {
+      .work-grid { grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); }
+      .side { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; padding-bottom: 4px; }
     }
 
-    h1, h2 { margin: 0 0 10px; }
-    h1 { font-size: 1.35rem; }
-    h2 { font-size: 1.02rem; color: #1e293b; }
+    /* Player */
+    .audio-card { position: sticky; top: 0; z-index: 30; padding: 10px 12px; border-radius: 0 0 16px 16px; border-top: 0; box-shadow: 0 10px 24px -20px rgba(20, 30, 80, .6); }
+    @media (min-width: 980px) { .audio-card { top: 12px; border-radius: 16px; border-top: 1px solid var(--border-soft); } }
+    .audio-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    #btn-play { width: 52px; height: 52px; min-height: 52px; border-radius: 50%; padding: 0; font-size: 0; position: relative; flex: none; }
+    #btn-play::before { content: ""; position: absolute; inset: 0; margin: auto; width: 0; height: 0; border-block: 10px solid transparent; border-inline-end: 16px solid currentColor; transform: translateX(-2px); }
+    #btn-play.playing::before, #btn-play[aria-pressed=true]::before { border: 0; width: 16px; height: 18px; background: linear-gradient(90deg, currentColor 0 35%, transparent 35% 65%, currentColor 65%); transform: none; }
+    #btn-replay3, #btn-fwd3 { min-width: 52px; padding: 6px 8px; }
+    .speed-group { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .speed-btn { min-height: 40px; min-width: 46px; border: 0; background: transparent; font-size: 13.5px; font-weight: 600; direction: ltr; }
+    .speed-btn.active { background: var(--primary); color: var(--on-primary); }
+    .scrubber-wrap { display: flex; align-items: center; gap: 10px; flex: 1 1 220px; }
+    .scrubber { flex: 1; accent-color: var(--primary); height: 28px; }
+    .time-txt { font-variant-numeric: tabular-nums; font-size: 13.5px; color: var(--muted); direction: ltr; white-space: nowrap; }
+    .shortcut-bar { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 6px; }
+    @media (max-width: 700px) { .shortcut-bar > span:first-child { display: none; } .speed-btn { min-width: 40px; } }
 
-    button {
-      font-family: var(--font-ui);
-      border: 1px solid transparent;
-      border-radius: var(--radius-sm);
-      padding: 9px 14px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.14s ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-    .btn-secondary { background: var(--surface-alt); color: var(--text); border-color: var(--border); }
-    .btn-secondary:hover:not(:disabled) { background: #e2e8f0; }
-    .btn-outline { background: #fff; color: var(--primary); border-color: var(--primary-border); }
-    .btn-outline:hover:not(:disabled) { background: var(--primary-soft); }
-    .btn-danger { background: var(--red-bg); color: var(--red-text); border-color: var(--red-border); }
-    .btn-link {
-      background: transparent; color: var(--primary); padding: 6px;
-      font-size: 0.9rem; text-decoration: underline; width: 100%; margin-top: 8px;
-    }
-    .btn-sm { padding: 6px 11px; font-size: 0.82rem; }
+    /* Task notice + source */
+    .task-note { display: flex; gap: 10px; align-items: flex-start; background: var(--primary-soft); border-radius: 12px; padding: 10px 12px; font-size: 14.5px; margin-bottom: 12px; }
+    .task-note svg { width: 22px; height: 22px; flex: none; color: var(--primary); margin-top: 1px; }
+    .src-line { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+    .src-line strong { color: var(--text); font-weight: 600; }
 
-    input[type="text"], input[type="email"], input[type="number"], select, textarea {
-      font-family: var(--font-ui);
-      width: 100%;
-      padding: 9px 12px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      font-size: 0.94rem;
-      background: #fff;
-      color: var(--text);
-    }
-    input[type="email"] { direction: ltr; text-align: left; }
-    textarea { resize: vertical; line-height: 1.8; }
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
-    }
-
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
-    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    @media (max-width: 580px) { .grid-2 { grid-template-columns: 1fr; } }
-
-    .notice {
-      padding: 10px 12px;
-      border-radius: var(--radius-sm);
-      font-size: 0.88rem;
-      margin-top: 10px;
-      border: 1px solid transparent;
-    }
-    .notice-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
-    .notice-red { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
-    .notice-teal { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary); }
-
-    /* Auth Screens */
-    .auth-wrap { max-width: 490px; margin: 28px auto; }
-    .checkbox-row { display: flex; align-items: flex-start; gap: 8px; font-size: 0.9rem; margin: 12px 0; cursor: pointer; }
-    .checkbox-row input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--primary); }
-    .success-box {
-      background: var(--primary-soft);
-      border: 1.5px solid var(--primary-border);
-      border-radius: 10px;
-      padding: 18px 14px;
-      text-align: center;
-      line-height: 1.9;
-    }
-    .email-highlight {
-      display: inline-block;
-      background: #fff;
-      border: 1px solid var(--primary-border);
-      color: var(--primary);
-      font-family: ui-monospace, Menlo, monospace;
-      font-weight: 700;
-      padding: 1px 10px;
-      border-radius: 8px;
-      direction: ltr;
-    }
-
-    /* Layout Helpers */
-    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-    .flex-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
-      background: var(--surface-alt); border: 1px solid var(--border-soft); color: #334155;
-    }
-    .pill-teal { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary); }
-    .pill-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
-    .pill-blue { background: var(--blue-bg); border-color: var(--blue-border); color: var(--blue-text); }
-    .pill-red { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
-
-    /* Sticky Audio Player */
-    .audio-card {
-      position: sticky; top: 8px; z-index: 30;
-      border-color: var(--border);
-      background: rgba(255, 255, 255, 0.97);
-      backdrop-filter: blur(6px);
-    }
-    .audio-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .speed-group { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
-    .speed-btn { border: none; border-radius: 0; padding: 7px 10px; font-size: 0.82rem; background: var(--surface-alt); color: var(--muted); }
-    .speed-btn.active { background: var(--primary); color: #fff; }
-    .scrubber-wrap { flex: 1; min-width: 180px; display: flex; align-items: center; gap: 8px; }
-    .scrubber { flex: 1; accent-color: var(--primary); cursor: pointer; }
-    .time-txt { font-family: ui-monospace, Menlo, monospace; font-size: 0.82rem; font-weight: 700; direction: ltr; white-space: nowrap; }
-    .shortcut-bar { margin-top: 7px; font-size: 0.78rem; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
-
-    /* Reference Text (NO metadata displayed) */
-    .ref-box {
-      background: #fafaf8;
-      border: 1px solid var(--border-soft);
-      border-radius: 10px;
-      padding: 18px 14px;
-      font-family: var(--font-ar);
-    }
-    .ref-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 4px; margin-bottom: 12px; }
-    .ref-line:last-child { margin-bottom: 0; }
-
+    /* Reference text */
+    .ref-box { background: var(--surface-alt); border-radius: 14px; padding: 18px 10px; }
+    .ref-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 2px; padding: 4px 0; }
+    .ref-line + .ref-line { border-top: 1px dashed var(--border-soft); }
     .word-btn {
-      font-family: var(--font-ar);
-      font-size: clamp(1.5rem, 3.3vw, 1.95rem);
-      line-height: 2.15;
-      padding: 0 10px;
-      border-radius: 9px;
-      background: #fff;
-      border: 1.5px solid transparent;
-      color: var(--text);
-      position: relative;
+      position: relative; font-family: var(--font-ar); font-size: clamp(26px, 6vw, 34px); line-height: 1.9;
+      padding: 0 8px; min-height: 52px; border-radius: 10px; border: 2px solid transparent; background: transparent;
     }
-    .word-btn:hover { background: var(--primary-soft); border-color: var(--primary-border); }
-    .word-btn.selected { background: var(--primary-soft); border-color: var(--primary); box-shadow: 0 0 0 2px rgba(15,118,110,0.2); }
-    .word-btn.has-word-err { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
-    .word-btn.has-omit-err { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); text-decoration: line-through; }
-    .word-btn.has-letter-err { border-bottom: 3px solid var(--primary); }
-    .letter-badge {
-      position: absolute; top: -6px; left: -5px;
-      font-family: var(--font-ui); font-size: 0.68rem; font-weight: 800;
-      background: var(--blue-text); color: #fff;
-      min-width: 17px; height: 17px; line-height: 17px; border-radius: 999px;
-      text-align: center; padding: 0 4px;
+    .word-btn:hover { background: var(--primary-soft); }
+    .word-btn.selected { border-color: var(--primary); background: var(--primary-soft); }
+    .word-btn.has-word-err { background: var(--word-err-soft); color: var(--word-err); }
+    .word-btn.has-omit-err { color: var(--omit); text-decoration: line-through; text-decoration-color: var(--word-err); background: var(--word-err-soft); }
+    .word-btn.has-letter-err { box-shadow: inset 0 -3px 0 var(--letter-err); }
+    .letter-badge { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--letter-err); color: #fff; font: 700 12px/20px var(--font-ui); text-align: center; padding: 0 5px; }
+    .punct { color: var(--muted); font-family: var(--font-ar); font-size: 26px; padding: 0 1px; user-select: none; pointer-events: none; }
+    .gap-btn { width: 24px; height: 24px; border-radius: 50%; border: 1px dashed var(--border); background: transparent; color: var(--muted); font-size: 14px; line-height: 1; padding: 0; opacity: .55; }
+    .gap-btn:hover, .gap-btn.selected { opacity: 1; border-style: solid; border-color: var(--primary); color: var(--primary); }
+    .ins-chip { font-family: var(--font-ar); font-size: 20px; background: var(--word-err-soft); color: var(--word-err); border-radius: 8px; padding: 0 8px; }
+    @media (hover: none) and (max-width: 700px) {
+      .ref-line .gap-btn { display: none; }
+      .ref-line:first-child > span:first-child .gap-btn { display: inline-block; }
     }
 
-    .gap-btn {
-      width: 24px; height: 24px; padding: 0; border-radius: 999px; font-size: 0.9rem;
-      background: transparent; color: #94a3b8; border: 1px dashed #cbd5e1; opacity: 0.65;
+    /* Panels: side column on desktop, bottom sheet on phone */
+    .inline-panel { background: var(--surface); border: 2px solid var(--primary); border-radius: 16px; padding: 16px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    #wp-word-heading { font-family: var(--font-ar); font-size: 32px; color: var(--primary); line-height: 1.4; }
+    @media (max-width: 979px) {
+      .inline-panel { position: fixed; inset-inline: 0; bottom: 0; z-index: 60; max-height: 78vh; overflow: auto; border-radius: 20px 20px 0 0; border-width: 0; box-shadow: 0 -16px 40px rgba(10, 15, 40, .35); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+      body:has(.inline-panel:not(.hidden))::after { content: ""; position: fixed; inset: 0; background: rgba(10, 15, 40, .35); z-index: 55; }
     }
-    .gap-btn:hover, .gap-btn.selected { opacity: 1; background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
-    .ins-chip {
-      font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
-      background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border);
-    }
+    .tab-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--surface-alt); border-radius: 12px; padding: 4px; margin-bottom: 12px; }
+    .tab-btn { min-height: 42px; border: 0; border-radius: 9px; background: transparent; font-weight: 600; font-size: 14.5px; color: var(--muted); }
+    .tab-btn.active { background: var(--surface); color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    .choice-btn, .chip-sm { min-height: 42px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); padding: 6px 14px; font-size: 14.5px; font-weight: 600; }
+    .chip-sm { min-height: 40px; padding: 4px 12px; }
+    .chip-sm.active, .choice-btn.active-teal { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+    .choice-btn.active-red { background: var(--word-err); color: #fff; border-color: var(--word-err); }
+    .choice-btn.active-amber { background: var(--letter-err); color: #fff; border-color: var(--letter-err); }
+    #haraka-chips .chip-sm, #confusion-chips .chip-sm { font-family: var(--font-ar); font-size: 20px; }
+    #haraka-chips .chip-sm { display: inline-flex; align-items: center; gap: 6px; }
+    #haraka-chips .hk-pv { display: inline-block; font-size: 26px; line-height: 1; padding-top: 4px; }
+    #haraka-chips .chip-sm small { font-family: var(--font-ui); font-size: 13px; margin-inline-start: 4px; }
+    .letter-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; direction: rtl; }
+    .letter-tile { position: relative; min-width: 52px; min-height: 60px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-alt); display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--font-ar); font-size: 28px; line-height: 1.3; }
+    .letter-tile.selected { border: 2px solid var(--primary); background: var(--primary-soft); }
+    .letter-idx { font: 500 11px var(--font-ui); color: var(--muted); }
+    .letter-dot { position: absolute; top: 5px; inset-inline-start: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--letter-err); }
+    .ts-row { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; flex-wrap: wrap; }
+    .after-word-link { background: none; border: 0; color: var(--primary); text-decoration: underline; text-underline-offset: 4px; min-height: 40px; font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 8px; }
 
-    /* Inline Annotation Panel */
-    .inline-panel {
-      margin-top: 14px;
-      padding: 14px;
-      border-radius: 12px;
-      border: 1.5px solid var(--primary);
-      background: #ffffff;
-    }
-    .tab-row { display: flex; gap: 6px; margin-bottom: 12px; border-bottom: 1px solid var(--border-soft); padding-bottom: 10px; }
-    .tab-btn { flex: 1; background: var(--surface-alt); color: var(--muted); border-color: var(--border-soft); }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    /* Errors + read text */
+    .err-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border-soft); font-size: 14.5px; }
+    .err-item:last-child { border-bottom: 0; }
+    .ts-jump { border: 1px solid var(--border); background: var(--surface-alt); border-radius: 8px; min-height: 32px; padding: 2px 8px; font-size: 13px; direction: ltr; }
+    #read-text-input { font-family: var(--font-ar); font-size: 24px; line-height: 1.9; min-height: 90px; }
 
-    .choice-btn { background: var(--surface-alt); color: var(--text); border-color: var(--border); padding: 7px 12px; font-size: 0.85rem; }
-    .choice-btn.active-teal { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
-    .choice-btn.active-amber { background: var(--amber-bg); color: var(--amber-text); border-color: var(--amber-text); }
-    .choice-btn.active-red { background: var(--red-bg); color: var(--red-text); border-color: var(--red-text); }
-
-    /* Letter Tiles */
-    .letter-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .letter-tile {
-      font-family: var(--font-ar);
-      font-size: 1.75rem;
-      line-height: 1.5;
-      min-width: 52px;
-      padding: 6px 10px 4px;
-      border-radius: 10px;
-      background: var(--surface-alt);
-      border: 1.5px solid var(--border);
-      color: var(--text);
-      flex-direction: column;
-      gap: 0;
-      position: relative;
+    /* Save bar */
+    .save-card .flex-between { align-items: stretch; }
+    #btn-save-next { flex: 1 1 auto; min-height: 50px; font-size: 16px; }
+    #btn-toggle-json, .json-drawer { display: none !important; }
+    @media (max-width: 979px) {
+      .save-card { position: sticky; bottom: 0; z-index: 20; border-radius: 16px 16px 0 0; margin-bottom: 0; box-shadow: 0 -10px 24px -20px rgba(20, 30, 80, .6); }
     }
-    .letter-tile:hover { border-color: var(--primary); background: var(--primary-soft); }
-    .letter-tile.selected { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 2px rgba(15,118,110,0.2); }
-    .letter-idx { font-family: var(--font-ui); font-size: 0.68rem; color: var(--muted); font-weight: 700; line-height: 1; }
-    .letter-dot {
-      position: absolute; top: 4px; left: 5px; width: 8px; height: 8px;
-      border-radius: 50%; background: var(--red-text);
-    }
-
-    .chip-sm {
-      padding: 4px 10px; font-size: 0.86rem; border-radius: 8px;
-      background: var(--surface-alt); border: 1px solid var(--border); color: var(--text);
-    }
-    .chip-sm.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
-
-    /* Timestamp Row */
-    .ts-row {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-      margin: 10px 0; padding: 8px 10px;
-      background: var(--surface-alt); border-radius: var(--radius-sm);
-      border: 1px solid var(--border-soft); font-size: 0.84rem;
-    }
-
-    /* Errors List & JSON Drawer */
-    .err-item {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 8px 10px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm);
-      background: var(--surface-alt); margin-bottom: 6px; font-size: 0.86rem;
-    }
-    .ts-jump {
-      font-family: ui-monospace, Menlo, monospace; direction: ltr;
-      background: var(--blue-bg); color: var(--blue-text); border: 1px solid var(--blue-border);
-      padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
-    }
-    .ts-jump:hover { background: #dbeafe; }
-    .json-drawer {
-      margin-top: 12px;
-      background: #0f172a;
-      color: #e2e8f0;
-      padding: 12px;
-      border-radius: var(--radius-sm);
-      font-family: ui-monospace, Menlo, monospace;
-      font-size: 0.78rem;
-      direction: ltr;
-      text-align: left;
-      overflow-x: auto;
-      max-height: 280px;
-      white-space: pre;
-    }
-    .punct { color: #64748b; font-size: 1.6rem; padding: 0 2px; user-select: none; pointer-events: none; }
-</style>
+    .json-drawer { font-size: 12px; overflow-x: auto; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
 </head>
 <body>
+  <header class="band">
+    <svg class="orn" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="70"/><path d="M100 4 L127 73 L196 100 L127 127 L100 196 L73 127 L4 100 L73 73 Z"/><path d="M32 32 L100 60 L168 32 L140 100 L168 168 L100 140 L32 168 L60 100 Z"/></g></svg>
+    <div class="band-in">
+      <div class="brand">تسميع<small>تدقيق التسجيلات</small></div>
+      <div class="hdr-tools">
+        <span class="pill"><strong id="hdr-reviewer"></strong></span>
+        <span class="pill" id="hdr-count">تم تدقيق: 0</span>
+        <span class="pill hidden" id="hdr-demo-badge">معاينة</span>
+        <button type="button" id="btn-edit-prev" disabled>تعديل السابق</button>
+        <button type="button" id="btn-logout">خروج</button>
+      </div>
+    </div>
+  </header>
+
   <div class="app">
-    <!-- ==================== SCREEN 1A: EMAIL LOGIN ==================== -->
+    <!-- Login -->
     <section id="screen-login" class="auth-wrap">
       <div class="card">
-        <h1 style="text-align:center; margin-bottom:16px;">دخول المدقق</h1>
+        <h1>دخول المدقق</h1>
+        <p class="auth-lead">تستمع إلى تسجيل قارئ، وتحدّد أين خالف قراءته النصّ المكتوب.</p>
         <div class="field">
           <label for="login-email">البريد الإلكتروني</label>
-          <input type="email" id="login-email" placeholder="name@example.com" autocomplete="email" />
+          <input type="email" id="login-email" placeholder="name@example.com" autocomplete="email" dir="ltr" />
         </div>
-        <button type="button" class="btn-primary" id="btn-login" style="width:100%; padding:11px;">دخول</button>
+        <button type="button" class="btn-primary" id="btn-login" style="width:100%;">دخول</button>
         <div id="login-msg" class="notice hidden"></div>
         <button type="button" class="btn-link" id="link-to-register">ليس لديك حساب؟ سجّل الآن</button>
-        <button type="button" class="btn-secondary" id="btn-demo" style="display:none;">
-          معاينة تجريبية بدون خادم
-        </button>
+        <button type="button" class="btn-secondary hidden" id="btn-demo">معاينة</button>
       </div>
     </section>
 
-    <!-- ==================== SCREEN 1B: EMAIL REGISTRATION ==================== -->
+    <!-- Register -->
     <section id="screen-register" class="auth-wrap hidden">
       <div class="card">
-        <h1 style="text-align:center; margin-bottom:16px;">تسجيل مدقق جديد</h1>
-
+        <h1>تسجيل مدقق جديد</h1>
+        <p class="auth-lead">بعد التسجيل يراجع المشرف طلبك ويفعّل حسابك.</p>
         <div id="reg-form-wrap">
           <div class="field">
-            <label for="reg-email">البريد الإلكتروني *</label>
-            <input type="email" id="reg-email" placeholder="name@example.com" autocomplete="email" />
+            <label for="reg-email">البريد الإلكتروني</label>
+            <input type="email" id="reg-email" placeholder="name@example.com" autocomplete="email" dir="ltr" />
           </div>
           <div class="field">
-            <label for="reg-alias">اسم مستعار *</label>
+            <label for="reg-alias">اسم مستعار</label>
             <input type="text" id="reg-alias" placeholder="مثال: أبو الفضل" />
           </div>
           <div class="grid-2">
             <div class="field">
-              <label for="reg-qual">مؤهلك *</label>
+              <label for="reg-qual">مؤهلك</label>
               <select id="reg-qual">
                 <option value="معلم لغة عربية">معلم لغة عربية</option>
                 <option value="طالب لغة عربية">طالب لغة عربية</option>
@@ -350,13 +261,13 @@
             </div>
             <div class="field">
               <label for="reg-years">سنوات الخبرة</label>
-              <input type="number" id="reg-years" min="0" max="60" value="0" />
+              <input type="number" id="reg-years" min="0" max="60" value="0" inputmode="numeric" />
             </div>
           </div>
           <div class="field">
             <label for="reg-dialect">اللهجة الأم (اختياري)</label>
             <select id="reg-dialect">
-              <option value="">— اختر —</option>
+              <option value="">اختر</option>
               <option value="خليجية">خليجية</option>
               <option value="نجدية">نجدية</option>
               <option value="حجازية">حجازية</option>
@@ -372,14 +283,13 @@
             <input type="checkbox" id="reg-consent" />
             <span>أوافق على المشاركة في المراجعة</span>
           </label>
-          <button type="button" class="btn-primary" id="btn-register" style="width:100%; padding:11px;" disabled>سجّلني</button>
+          <button type="button" class="btn-primary" id="btn-register" style="width:100%;" disabled>سجّلني</button>
           <div id="reg-msg" class="notice hidden"></div>
-          <button type="button" class="btn-link" id="link-to-login">لديك حساب بالفعل؟ تسجيل الدخول</button>
+          <button type="button" class="btn-link" id="link-to-login">لديك حساب؟ تسجيل الدخول</button>
         </div>
-
         <div id="reg-success-wrap" class="hidden">
           <div class="success-box">
-            <div id="reg-success-text" style="font-size:1.02rem; margin-bottom:14px;"></div>
+            <div id="reg-success-text" style="margin-bottom:14px;"></div>
             <button type="button" class="btn-primary btn-sm" id="btn-success-login">العودة لتسجيل الدخول</button>
           </div>
           <div id="reg-demo-hint" class="notice notice-amber hidden"></div>
@@ -387,168 +297,167 @@
       </div>
     </section>
 
-    <!-- ==================== SCREEN 3: EMPTY QUEUE ==================== -->
+    <!-- Empty queue -->
     <section id="screen-empty" class="auth-wrap hidden">
-      <div class="card" style="text-align:center; padding:32px 18px;">
-        <h2 style="color:var(--primary); font-size:1.18rem; margin-bottom:18px;">لا توجد تسجيلات للمراجعة الآن، شكراً لك</h2>
+      <div class="card" style="text-align:center; padding:32px 20px;">
+        <h1 style="margin-bottom:8px;">لا توجد تسجيلات الآن</h1>
+        <p class="auth-lead">شكرًا لك. ارجع لاحقًا أو حدّث الصفحة.</p>
         <div class="flex-wrap" style="justify-content:center;">
           <button type="button" class="btn-primary" id="btn-empty-refresh">تحديث</button>
           <button type="button" class="btn-outline hidden" id="btn-empty-edit-prev">تعديل السابق</button>
-          <button type="button" class="btn-secondary" id="btn-empty-logout">تسجيل خروج</button>
+          <button type="button" class="btn-secondary" id="btn-empty-logout">خروج</button>
         </div>
       </div>
     </section>
 
-    <!-- ==================== SCREEN 2: LABELING WORKSPACE ==================== -->
+    <!-- Workspace -->
     <section id="screen-work" class="hidden">
-      <!-- Top Header Bar -->
-      <div class="card flex-between" style="padding:10px 14px;">
-        <div class="flex-wrap">
-          <span class="pill pill-teal"><strong id="hdr-reviewer"></strong></span>
-          <span class="pill" id="hdr-count">تم تدقيق: 0</span>
-          <span class="pill pill-amber hidden" id="hdr-demo-badge">وضع المعاينة التجريبية</span>
-        </div>
-        <div class="flex-wrap">
-          <button type="button" class="btn-outline btn-sm" id="btn-edit-prev" disabled>تعديل السابق</button>
-          <button type="button" class="btn-secondary btn-sm" id="btn-logout">تسجيل خروج</button>
-        </div>
-      </div>
-
-      <!-- Loading / Error -->
-      <div id="work-loading" class="card hidden" style="text-align:center; padding:28px; color:var(--primary); font-weight:600;">
-        جاري تحميل التسجيل التالي...
-      </div>
+      <div id="work-loading" class="card hidden" style="text-align:center; padding:28px; color:var(--primary); font-weight:600;">جاري تحميل التسجيل التالي...</div>
       <div id="work-error" class="card hidden" style="text-align:center;">
-        <div id="work-error-txt" class="notice notice-red" style="margin-top:0; margin-bottom:10px;"></div>
+        <div id="work-error-txt" class="notice notice-red" style="margin:0 0 10px;"></div>
         <button type="button" class="btn-primary btn-sm" id="btn-retry-clip">إعادة المحاولة</button>
       </div>
 
-      <!-- Active Clip Workspace -->
-      <div id="work-main">
-        <!-- Sticky Audio Player -->
-        <div class="card audio-card">
-          <audio id="audio-el" preload="auto"></audio>
-          <div class="audio-row">
-            <button type="button" class="btn-primary btn-sm" id="btn-play" style="min-width:96px;">تشغيل</button>
-            <button type="button" class="btn-secondary btn-sm" id="btn-replay3">-3 ث</button>
-            <button type="button" class="btn-secondary btn-sm" id="btn-fwd3">+3 ث</button>
-            <div class="speed-group">
-              <button type="button" class="speed-btn" data-spd="0.75">0.75x</button>
-              <button type="button" class="speed-btn active" data-spd="1">1x</button>
-              <button type="button" class="speed-btn" data-spd="1.25">1.25x</button>
+      <div id="work-main" class="work-grid">
+        <div class="main-col">
+          <div class="card audio-card">
+            <audio id="audio-el" preload="auto"></audio>
+            <div class="audio-row">
+              <button type="button" class="btn-primary" id="btn-play" aria-label="تشغيل">تشغيل</button>
+              <button type="button" class="btn-secondary btn-sm" id="btn-replay3">‎−3 ث</button>
+              <button type="button" class="btn-secondary btn-sm" id="btn-fwd3">‎+3 ث</button>
+              <div class="speed-group">
+                <button type="button" class="speed-btn" data-spd="0.75">0.75×</button>
+                <button type="button" class="speed-btn active" data-spd="1">1×</button>
+                <button type="button" class="speed-btn" data-spd="1.25">1.25×</button>
+              </div>
+              <div class="scrubber-wrap">
+                <input type="range" id="scrubber" class="scrubber" min="0" max="100" step="0.05" value="0" aria-label="موضع التشغيل" />
+                <span class="time-txt" id="time-txt">00:00.0 / 00:00.0</span>
+              </div>
             </div>
-            <div class="scrubber-wrap">
-              <input type="range" id="scrubber" class="scrubber" min="0" max="100" step="0.05" value="0" />
-              <span class="time-txt" id="time-txt">00:00.0 / 00:00.0</span>
+            <div class="shortcut-bar">
+              <span>المسافة: تشغيل/إيقاف · R: رجوع 3 ثوانٍ · N: حفظ والتالي</span>
+              <span id="audio-status" style="color:var(--primary); font-weight:600;"></span>
             </div>
           </div>
-          <div class="shortcut-bar">
-            <span>المسافة: تشغيل/إيقاف &nbsp;•&nbsp; R: إعادة 3 ثوانٍ &nbsp;•&nbsp; N: حفظ والتالي</span>
-            <span id="audio-status" style="color:var(--primary); font-weight:600;"></span>
+
+          <div class="card" style="margin-top:14px;">
+            <div class="task-note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/></svg>
+              <div><strong>مهمتك:</strong> قارن ما نطقه القارئ بالنص المكتوب أمامك. لو كان في النص المكتوب نفسه خطأ فلا يهمّك، المهم: هل نطق القارئ هذا النص كما هو مكتوب؟</div>
+            </div>
+            <div class="flex-between" style="margin-bottom:8px;">
+              <div class="src-line" id="clip-source-wrap">من: <strong id="clip-source"></strong></div>
+              <span class="pill pill-amber hidden" id="editing-badge">تعديل تقييم سابق</span>
+            </div>
+            <div id="ref-box" class="ref-box"></div>
+            <p class="hint" style="margin-top:10px;">اضغط على الكلمة لتسجيل خطأ فيها أو في أحد حروفها.</p>
+          </div>
+
+          <div class="card" style="margin-top:14px;">
+            <div class="flex-between" style="margin-bottom:6px;">
+              <h2 style="margin:0;">الأخطاء المسجّلة</h2>
+              <span class="pill pill-teal" id="err-count">0</span>
+            </div>
+            <div id="err-list" style="margin-bottom:12px;"><span class="hint">لا توجد أخطاء مسجّلة.</span></div>
+            <div class="field" style="margin-bottom:0;">
+              <div class="flex-between" style="margin-bottom:6px;">
+                <label for="read-text-input" style="margin:0;">النص كما قُرئ</label>
+                <span class="pill pill-teal" id="read-text-source-pill">تلقائي</span>
+              </div>
+              <textarea id="read-text-input" rows="2"></textarea>
+            </div>
           </div>
         </div>
 
-        <!-- Reference Text Card (NO era/genre/author/source shown) -->
-        <div class="card">
-          <div class="flex-between" style="margin-bottom:8px;">
-            <span class="hint" style="margin:0;">اضغط على أي كلمة لتسجيل خطأ فيها أو في حروفها، أو على (+) لإضافة كلمة زائدة.</span>
-            <span class="pill pill-amber hidden" id="editing-badge">تعديل التقييم السابق</span>
-          </div>
-          <div id="ref-box" class="ref-box"></div>
-
-          <!-- Inline Panel: Insertion (+ slot) -->
+        <aside class="side">
+          <!-- Insertion panel -->
           <div id="gap-panel" class="inline-panel hidden">
-            <div class="flex-between" style="margin-bottom:10px;">
+            <div class="panel-head">
               <strong id="gp-title" style="color:var(--primary);">إضافة كلمة زائدة</strong>
               <button type="button" class="btn-secondary btn-sm" id="gp-close">إغلاق</button>
             </div>
-            <div class="field" style="margin-bottom:8px;">
-              <label for="gp-word-input">ما الكلمة المضافة؟</label>
-              <input type="text" id="gp-word-input" placeholder="اكتب الكلمة التي أضافها القارئ..." />
+            <div class="field">
+              <label for="gp-word-input">ما الكلمة التي زادها القارئ؟</label>
+              <input type="text" id="gp-word-input" placeholder="اكتب الكلمة كما نطقها" />
             </div>
             <div class="ts-row">
               <button type="button" class="btn-outline btn-sm" id="gp-ts-btn">التقاط الوقت</button>
-              <span id="gp-ts-val" class="time-txt" style="color:var(--muted);">—</span>
+              <span id="gp-ts-val" class="time-txt">—</span>
               <button type="button" class="btn-secondary btn-sm hidden" id="gp-ts-clear">مسح الوقت</button>
             </div>
-            <div id="gp-msg" class="notice notice-red hidden" style="margin-top:0; margin-bottom:8px;"></div>
+            <div id="gp-msg" class="notice notice-red hidden" style="margin:0 0 8px;"></div>
             <div class="flex-wrap">
-              <button type="button" class="btn-primary btn-sm" id="gp-save">إضافة الخطأ</button>
-              <button type="button" class="btn-secondary btn-sm" id="gp-cancel">إغلاق</button>
+              <button type="button" class="btn-primary" id="gp-save">إضافة الخطأ</button>
+              <button type="button" class="btn-secondary" id="gp-cancel">إلغاء</button>
             </div>
           </div>
 
-          <!-- Inline Panel: Word & Letter Annotation -->
+          <!-- Word / letter panel -->
           <div id="word-panel" class="inline-panel hidden">
-            <div class="flex-between" style="margin-bottom:10px;">
-              <strong id="wp-word-heading" style="font-family:var(--font-ar); font-size:1.6rem; color:var(--primary);"></strong>
+            <div class="panel-head">
+              <strong id="wp-word-heading"></strong>
               <button type="button" class="btn-secondary btn-sm" id="wp-close">إغلاق</button>
             </div>
-
             <div class="tab-row">
               <button type="button" class="tab-btn active" id="tab-word">خطأ في الكلمة</button>
-              <button type="button" class="tab-btn" id="tab-letter">خطأ في حرف أو حركة</button>
+              <button type="button" class="tab-btn" id="tab-letter">حرف أو حركة</button>
             </div>
 
-            <!-- Tab 1: Word-Level Error -->
             <div id="pane-word">
-              <div class="flex-wrap" id="word-type-btns" style="margin-bottom:10px;">
-                <button type="button" class="choice-btn" data-wtype="إبدال">إبدال</button>
-                <button type="button" class="choice-btn" data-wtype="حذف">حذف</button>
-                <button type="button" class="choice-btn" data-wtype="تكرار">تكرار</button>
-                <button type="button" class="choice-btn" data-wtype="تصحيح ذاتي">تصحيح ذاتي</button>
-                <button type="button" class="choice-btn" data-wtype="تردد">تردد</button>
+              <div class="flex-wrap" id="word-type-btns" style="margin-bottom:12px;">
+                <button type="button" class="choice-btn" data-wtype="إبدال">قرأها بكلمة أخرى</button>
+                <button type="button" class="choice-btn" data-wtype="حذف">لم يقرأها</button>
+                <button type="button" class="choice-btn" data-wtype="تكرار">كرّرها</button>
+                <button type="button" class="choice-btn" data-wtype="تصحيح ذاتي">أخطأ ثم صحّح</button>
+                <button type="button" class="choice-btn" data-wtype="تردد">تردّد</button>
                 <button type="button" class="choice-btn" data-wtype="غير ذلك">غير ذلك</button>
               </div>
-              <div id="wp-detail-wrap" class="field hidden" style="margin-bottom:8px;">
+              <div id="wp-detail-wrap" class="field hidden">
                 <label id="wp-detail-label" for="wp-detail-input">ماذا قرأ؟</label>
-                <input type="text" id="wp-detail-input" placeholder="" />
+                <input type="text" id="wp-detail-input" />
               </div>
-              <div class="field" style="margin-bottom:8px;">
+              <div class="field">
                 <label for="wp-note-input">ملاحظة (اختياري)</label>
-                <input type="text" id="wp-note-input" placeholder="تفصيل إضافي إن وجد..." />
+                <input type="text" id="wp-note-input" />
               </div>
               <div class="ts-row">
                 <button type="button" class="btn-outline btn-sm" id="wp-ts-btn">التقاط الوقت</button>
-                <span id="wp-ts-val" class="time-txt" style="color:var(--muted);">—</span>
+                <span id="wp-ts-val" class="time-txt">—</span>
                 <button type="button" class="btn-secondary btn-sm hidden" id="wp-ts-clear">مسح الوقت</button>
               </div>
-              <div id="wp-msg" class="notice notice-red hidden" style="margin-top:0; margin-bottom:8px;"></div>
+              <button type="button" class="after-word-link" id="wp-add-after">زاد القارئ كلمة بعد هذه الكلمة؟</button>
+              <div id="wp-msg" class="notice notice-red hidden" style="margin:0 0 8px;"></div>
               <div class="flex-wrap">
-                <button type="button" class="btn-primary btn-sm" id="wp-save">إضافة الخطأ</button>
-                <button type="button" class="btn-secondary btn-sm" id="wp-cancel">إغلاق</button>
+                <button type="button" class="btn-primary" id="wp-save">إضافة الخطأ</button>
+                <button type="button" class="btn-secondary" id="wp-cancel">إلغاء</button>
               </div>
             </div>
 
-            <!-- Tab 2: Letter / Haraka-Level Error -->
             <div id="pane-letter" class="hidden">
-              <div class="hint" style="margin:0 0 8px;">اختر الحرف المقصود من الكلمة:</div>
+              <div class="hint" style="margin:0 0 8px;">اختر الحرف:</div>
               <div id="letter-grid" class="letter-grid"></div>
-
-              <div id="letter-editor" class="hidden" style="border-top:1px dashed var(--border); padding-top:10px;">
-                <div style="font-size:0.86rem; font-weight:700; margin-bottom:8px; color:#334155;">
-                  الحرف المحدد: <span id="le-selected-char" style="font-family:var(--font-ar); font-size:1.35rem; color:var(--primary);"></span>
+              <div id="letter-editor" class="hidden" style="border-top:1px dashed var(--border); padding-top:12px;">
+                <div style="font-weight:600; margin-bottom:8px;">
+                  الحرف: <span id="le-selected-char" style="font-family:var(--font-ar); font-size:28px; color:var(--primary);"></span>
                 </div>
-                <div class="flex-wrap" id="letter-type-btns" style="margin-bottom:10px;">
-                  <button type="button" class="choice-btn" data-ltype="خطأ حركة">خطأ حركة</button>
-                  <button type="button" class="choice-btn" data-ltype="إبدال حرف">إبدال حرف</button>
-                  <button type="button" class="choice-btn" data-ltype="حذف حرف">حذف حرف</button>
-                  <button type="button" class="choice-btn" data-ltype="زيادة حرف">زيادة حرف</button>
+                <div class="flex-wrap" id="letter-type-btns" style="margin-bottom:12px;">
+                  <button type="button" class="choice-btn" data-ltype="خطأ حركة">خطأ في الحركة</button>
+                  <button type="button" class="choice-btn" data-ltype="إبدال حرف">نطق حرفًا آخر</button>
+                  <button type="button" class="choice-btn" data-ltype="حذف حرف">حذف الحرف</button>
+                  <button type="button" class="choice-btn" data-ltype="زيادة حرف">زاد حرفًا</button>
                   <button type="button" class="choice-btn" data-ltype="خطأ مخرج أو صفة">خطأ مخرج أو صفة</button>
                 </div>
-
-                <!-- Sub-control: Haraka Picker -->
-                <div id="le-haraka-wrap" class="field hidden" style="margin-bottom:8px;">
-                  <label>الحركة المقروءة</label>
+                <div id="le-haraka-wrap" class="field hidden">
+                  <label>الحركة التي نطقها</label>
                   <div class="flex-wrap" id="haraka-chips"></div>
                 </div>
-
-                <!-- Sub-control: Letter Substitution / Addition -->
-                <div id="le-char-wrap" class="field hidden" style="margin-bottom:8px;">
+                <div id="le-char-wrap" class="field hidden">
                   <label id="le-char-label" for="le-char-input">الحرف المقروء</label>
-                  <input type="text" id="le-char-input" placeholder="اكتب الحرف..." style="margin-bottom:6px;" />
-                  <div id="le-pos-wrap" class="hidden" style="margin-bottom:6px;">
-                    <label style="font-size:0.82rem; margin-bottom:4px;">موضع الحرف المضاف</label>
+                  <input type="text" id="le-char-input" placeholder="اكتب الحرف" style="margin-bottom:8px;" />
+                  <div id="le-pos-wrap" class="hidden" style="margin-bottom:8px;">
+                    <label style="font-size:13.5px;">موضع الحرف المضاف</label>
                     <div class="flex-wrap" id="le-pos-btns">
                       <button type="button" class="chip-sm active" data-lpos="after">بعد الحرف</button>
                       <button type="button" class="chip-sm" data-lpos="before">قبل الحرف</button>
@@ -556,83 +465,57 @@
                   </div>
                   <div class="flex-wrap" id="confusion-chips"></div>
                 </div>
-
-                <!-- Sub-control: Pronunciation Subtypes -->
-                <div id="le-pron-wrap" class="field hidden" style="margin-bottom:8px;">
+                <div id="le-pron-wrap" class="field hidden">
                   <label>نوع خطأ المخرج أو الصفة</label>
-                  <div class="flex-wrap" id="pron-chips" style="margin-bottom:6px;"></div>
-                  <input type="text" id="le-pron-detail" placeholder="تفصيل إضافي (اختياري)..." />
+                  <div class="flex-wrap" id="pron-chips" style="margin-bottom:8px;"></div>
+                  <input type="text" id="le-pron-detail" placeholder="تفصيل (اختياري)" />
                 </div>
-
                 <div class="ts-row">
                   <button type="button" class="btn-outline btn-sm" id="le-ts-btn">التقاط الوقت</button>
-                  <span id="le-ts-val" class="time-txt" style="color:var(--muted);">—</span>
+                  <span id="le-ts-val" class="time-txt">—</span>
                   <button type="button" class="btn-secondary btn-sm hidden" id="le-ts-clear">مسح الوقت</button>
                 </div>
-                <div id="le-msg" class="notice notice-red hidden" style="margin-top:0; margin-bottom:8px;"></div>
+                <div id="le-msg" class="notice notice-red hidden" style="margin:0 0 8px;"></div>
                 <div class="flex-wrap">
-                  <button type="button" class="btn-primary btn-sm" id="le-save">إضافة خطأ الحرف</button>
-                  <button type="button" class="btn-secondary btn-sm" id="le-cancel">إغلاق</button>
+                  <button type="button" class="btn-primary" id="le-save">إضافة خطأ الحرف</button>
+                  <button type="button" class="btn-secondary" id="le-cancel">إلغاء</button>
                 </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- Logged Errors List & Auto-Built read_text -->
-        <div class="card">
-          <div class="flex-between" style="margin-bottom:10px;">
-            <h2 style="margin:0;">الأخطاء المسجّلة</h2>
-            <span class="pill pill-teal" id="err-count">0</span>
-          </div>
-          <div id="err-list" style="margin-bottom:12px;">
-            <span style="color:var(--muted); font-size:0.86rem;">لا توجد أخطاء مسجّلة حتى الآن.</span>
-          </div>
-          <div class="field" style="margin-bottom:0;">
-            <div class="flex-between" style="margin-bottom:4px;">
-              <label for="read-text-input" style="margin:0;">النص المقروء (read_text)</label>
-              <span class="pill pill-teal" id="read-text-source-pill">تلقائي</span>
+          <div class="card">
+            <h2>حالة المقطع</h2>
+            <div class="flex-wrap" id="clip-flag-btns" style="margin-bottom:12px;">
+              <button type="button" class="choice-btn" data-flag="unclear_reading">قراءة غير واضحة</button>
+              <button type="button" class="choice-btn" data-flag="background_noise">ضوضاء</button>
+              <button type="button" class="choice-btn" data-flag="audio_cutoff">صوت مقطوع</button>
+              <button type="button" class="choice-btn" data-flag="wrong_text">قرأ نصًا آخر</button>
+              <button type="button" class="choice-btn" data-flag="rejected">رفض المقطع</button>
             </div>
-            <textarea id="read-text-input" rows="2" style="font-family:var(--font-ar); font-size:1.25rem;"></textarea>
-          </div>
-        </div>
-
-        <!-- Clip-Level Flags (NO fluency, NO confidence) -->
-        <div class="card">
-          <h2>حالة المقطع</h2>
-          <div class="flex-wrap" id="clip-flag-btns" style="margin-bottom:12px;">
-            <button type="button" class="choice-btn" data-flag="unclear_reading">قراءة غير واضحة</button>
-            <button type="button" class="choice-btn" data-flag="background_noise">ضوضاء</button>
-            <button type="button" class="choice-btn" data-flag="audio_cutoff">صوت مقطوع</button>
-            <button type="button" class="choice-btn" data-flag="wrong_text">قرأ نصاً آخر</button>
-            <button type="button" class="choice-btn" data-flag="rejected">رفض المقطع</button>
-          </div>
-          <div id="reject-wrap" class="field hidden">
-            <label for="reject-reason" style="color:var(--red-text);">سبب الرفض *</label>
-            <input type="text" id="reject-reason" placeholder="اكتب سبب رفض المقطع..." />
-          </div>
-          <div class="field" style="margin-bottom:0;">
-            <label for="clip-note">ملاحظة اختيارية</label>
-            <textarea id="clip-note" rows="2" placeholder="أي ملاحظة إضافية حول التسجيل..."></textarea>
-          </div>
-        </div>
-
-        <!-- Footer Action Bar -->
-        <div class="card">
-          <div class="flex-between">
-            <div class="flex-wrap">
-              <button type="button" class="btn-primary" id="btn-save-next" style="padding:10px 22px;">حفظ والتالي</button>
-              <button type="button" class="btn-secondary" id="btn-skip">تخطي</button>
+            <div id="reject-wrap" class="field hidden">
+              <label for="reject-reason" style="color:var(--red-text);">سبب الرفض</label>
+              <input type="text" id="reject-reason" placeholder="لماذا يُرفض المقطع؟" />
             </div>
-            <button type="button" class="btn-outline btn-sm" id="btn-toggle-json">معاينة JSON</button>
+            <div class="field" style="margin-bottom:0;">
+              <label for="clip-note">ملاحظة (اختياري)</label>
+              <textarea id="clip-note" rows="2"></textarea>
+            </div>
           </div>
-          <div id="save-msg" class="notice hidden"></div>
-          <pre id="json-drawer" class="json-drawer hidden"></pre>
-        </div>
+
+          <div class="card save-card">
+            <div class="flex-between">
+              <button type="button" class="btn-primary" id="btn-save-next">حفظ والتالي</button>
+              <button type="button" class="btn-secondary" id="btn-skip">تخطٍّ</button>
+              <button type="button" class="btn-outline btn-sm" id="btn-toggle-json">JSON</button>
+            </div>
+            <div id="save-msg" class="notice hidden"></div>
+            <pre id="json-drawer" class="json-drawer hidden"></pre>
+          </div>
+        </aside>
       </div>
     </section>
   </div>
-
   <script>
     // =========================================================
     // 1. CONFIGURATION & CONSTANTS
@@ -644,6 +527,7 @@
     const HARAKA_OPTIONS = [
       "فتحة", "ضمة", "كسرة", "سكون", "تنوين فتح", "تنوين ضم", "تنوين كسر", "شدة", "بدون حركة"
     ];
+    const HARAKA_PREVIEW = { "فتحة": "\u064E", "ضمة": "\u064F", "كسرة": "\u0650", "سكون": "\u0652", "تنوين فتح": "\u064B", "تنوين ضم": "\u064C", "تنوين كسر": "\u064D", "شدة": "\u0651", "بدون حركة": "" };
     const CONFUSION_LETTERS = ["ذ", "ز", "ظ", "ض", "د", "ث", "س", "ص", "ق", "ك", "ح", "ه"];
     const PRON_SUBTYPES = ["تفخيم/ترقيق", "إخراج اللسان", "همس/جهر", "قلقلة", "مد", "أخرى"];
 
@@ -929,7 +813,7 @@
       reviewerId = revId;
       reviewerAlias = alias;
       demoMode = isDemo;
-      $("hdr-reviewer").textContent = alias ? `${alias} (${email})` : email;
+      $("hdr-reviewer").textContent = alias || email;
       $("hdr-count").textContent = `تم تدقيق: ${reviewedCount}`;
       $("hdr-demo-badge").classList.toggle("hidden", !isDemo);
       showScreen("screen-work");
@@ -1004,6 +888,9 @@
       currentClip = clip;
       editingLabelId = restored ? (restored.label_id || "") : "";
       $("editing-badge").classList.toggle("hidden", !restored);
+      const srcShort = String(clip.source || "").split(/[،,]/)[0].trim() || String(clip.author || "").trim();
+      $("clip-source").textContent = srcShort;
+      $("clip-source-wrap").classList.toggle("hidden", !srcShort);
 
       // تقسيم النص المرجعي مع التطبيع NFC وتجاهل الرموز المعزولة لضمان تطابق word_index تماماً مع الخادم (H9)
       const lines = String(clip.text || "").normalize("NFC").trim().split(/\r?\n/);
@@ -1083,6 +970,7 @@
     function loadAudio(clip) {
       $("audio-status").textContent = "جاري تحميل الصوت...";
       $("btn-play").textContent = "تشغيل";
+      $("btn-play").classList.remove("playing");
       $("scrubber").value = 0;
       $("time-txt").textContent = "00:00.0 / 00:00.0";
       if (demoMode && clip.audio_url) {
@@ -1168,8 +1056,9 @@
       $("scrubber").value = audioEl.currentTime;
       $("time-txt").textContent = `${fmtTime(audioEl.currentTime)} / ${fmtTime(audioEl.duration)}`;
     });
-    audioEl.addEventListener("play", () => ($("btn-play").textContent = "إيقاف مؤقت"));
-    audioEl.addEventListener("pause", () => ($("btn-play").textContent = "تشغيل"));
+    audioEl.addEventListener("play", () => { $("btn-play").textContent = "إيقاف مؤقت"; $("btn-play").classList.add("playing"); });
+    audioEl.addEventListener("pause", () => { $("btn-play").textContent = "تشغيل"; $("btn-play").classList.remove("playing"); });
+    $("wp-add-after").addEventListener("click", () => { if (activeWordIdx != null) openGapPanel(activeWordIdx); });
     audioEl.addEventListener("error", () => {
       if (!currentClip || demoMode) return;
       $("audio-status").textContent = "تعذّر تشغيل الصوت.";
@@ -1448,6 +1337,7 @@
       selectLetterType("خطأ حركة");
       $("letter-editor").classList.remove("hidden");
       renderLetterGrid();
+      renderSubChips();
     }
 
     function selectLetterType(type) {
@@ -1482,7 +1372,10 @@
         const b = document.createElement("button");
         b.type = "button";
         b.className = "chip-sm" + (selectedHaraka === h ? " active" : "");
-        b.textContent = h;
+        const baseCh = (selectedLetterIdx != null && currentClusters[selectedLetterIdx]) ? String(currentClusters[selectedLetterIdx]).replace(/[\u064B-\u0652\u0670]/g, "").charAt(0) : "";
+        const mark = HARAKA_PREVIEW[h];
+        if (baseCh && mark != null) { const pv = document.createElement("span"); pv.className = "hk-pv"; pv.textContent = baseCh + mark; b.appendChild(pv); const sm = document.createElement("small"); sm.textContent = h; b.appendChild(sm); }
+        else b.textContent = h;
         b.addEventListener("click", () => {
           selectedHaraka = h;
           $("le-msg").classList.add("hidden");

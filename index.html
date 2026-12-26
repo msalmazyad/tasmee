@@ -2,826 +2,341 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>جمع تسجيلات القراءة العربية الفصيحة</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>تسميع: سجّل قراءتك</title>
+  <meta name="theme-color" content="#1b2a7a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@600;700&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --primary: #0f766e;
-      --primary-hover: #115e59;
-      --danger: #dc2626;
-      --danger-hover: #b91c1c;
-      --warning: #d97706;
-      --border: #e2e8f0;
-      --radius: 14px;
+      color-scheme: light dark;
+      --bg: light-dark(#ffffff, #0c1124);
+      --band: light-dark(#1b2a7a, #0a0f22);
+      --band-ink: #f4f5fb;
+      --card: light-dark(#ffffff, #141a35);
+      --page: light-dark(#fbfbfd, #11172f);
+      --ink: light-dark(#14131a, #eef0fa);
+      --muted: light-dark(#5b5f72, #a3a8c3);
+      --line: light-dark(#e3e5ee, #262d52);
+      --lapis: light-dark(#1f3fbf, #8ea2ff);
+      --lapis-soft: light-dark(#eef1fd, #1a2350);
+      --rec: #e0452c;
+      --rec-soft: light-dark(#fdecea, #3a1a17);
+      --ok: light-dark(#13795b, #5fd3a6);
+      --danger: light-dark(#b42318, #ff8a7a);
+      --font-ui: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+      --font-ar: "Amiri", "Traditional Arabic", "Times New Roman", serif;
+      --font-brand: "Reem Kufi", "IBM Plex Sans Arabic", sans-serif;
+      --radius: 18px;
     }
-
-    * {
-      box-sizing: border-box;
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-    }
-
+    :root[data-theme=light] { color-scheme: light; }
+    :root[data-theme=dark] { color-scheme: dark; }
+    * { box-sizing: border-box; min-width: 0; margin: 0; }
+    html, body { min-height: 100%; }
     body {
-      margin: 0;
       background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
+      color: var(--ink);
+      font: 16px/1.6 var(--font-ui);
+      overflow-x: clip;
+      -webkit-tap-highlight-color: transparent;
     }
+    .hidden { display: none !important; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--lapis); outline-offset: 2px; }
 
-    .container {
-      width: 100%;
-      max-width: 740px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    /* ---------- Top band ---------- */
+    .band {
+      background: var(--band);
+      color: var(--band-ink);
+      padding: 18px max(5vw, 16px, env(safe-area-inset-left, 0px)) 18px max(5vw, 16px, env(safe-area-inset-right, 0px));
+      position: relative;
+      overflow: hidden;
     }
+    .band-in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 14px; position: relative; }
+    .brand { font-family: var(--font-brand); font-size: 28px; line-height: 1; letter-spacing: 0; }
+    .brand-sub { font-size: 14px; opacity: .82; }
+    .band svg.orn { position: absolute; inset-inline-start: -40px; top: -60px; width: 260px; opacity: .12; pointer-events: none; }
 
-    h1, h2 {
-      margin-top: 0;
-      font-size: 1.35rem;
+    .wrap { max-width: 760px; margin: 0 auto; padding: 22px max(4vw, 16px) 40px; }
+
+    /* ---------- Generic ---------- */
+    h1 { font-size: clamp(28px, 6.5vw, 42px); font-weight: 700; line-height: 1.2; margin-bottom: 10px; }
+    h2 { font-size: 20px; line-height: 1.3; margin-bottom: 10px; }
+    .lead { color: var(--muted); font-size: 17px; margin-bottom: 20px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+    .btn-primary, .btn-secondary, .btn-end, .btn-next, .btn-copy, .btn-link {
+      min-height: 48px; border-radius: 14px; border: 1px solid transparent; padding: 10px 18px; font-weight: 600; font-size: 16px;
     }
+    .btn-primary, .btn-next { background: var(--lapis); color: light-dark(#fff, #0c1124); width: 100%; }
+    .btn-primary:disabled, .btn-next:disabled { opacity: .38; cursor: not-allowed; }
+    .btn-secondary { background: transparent; border-color: var(--line); color: var(--ink); width: 100%; }
+    .btn-link { background: none; border: 0; color: var(--muted); min-height: 44px; padding: 6px 8px; text-decoration: underline; text-underline-offset: 4px; font-weight: 500; }
+    .btn-link:disabled { opacity: .4; text-decoration: none; cursor: not-allowed; }
+    .btn-end { background: rgba(255,255,255,.12); color: var(--band-ink); border-color: rgba(255,255,255,.25); min-height: 40px; padding: 6px 16px; }
+    .btn-copy { display: none; }
+    .error-msg { color: var(--danger); font-size: 15px; margin-top: 10px; text-align: center; }
+    .error-msg:empty { display: none; }
 
-    .hidden {
-      display: none !important;
+    /* ---------- Consent screen ---------- */
+    .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 6px 0 22px; }
+    .step { background: var(--lapis-soft); border-radius: 14px; padding: 14px 10px; text-align: center; font-size: 15px; font-weight: 600; }
+    .step svg { width: 30px; height: 30px; display: block; margin: 0 auto 6px; color: var(--lapis); }
+    .consent-box { font-size: 15.5px; line-height: 1.8; color: var(--ink); }
+    .consent-box ul { padding-inline-start: 20px; margin-top: 6px; }
+    .consent-box li { margin-bottom: 4px; }
+    .checkbox-row { display: flex; align-items: center; gap: 12px; margin: 16px 0 6px; font-weight: 600; min-height: 44px; cursor: pointer; }
+    .checkbox-row input { width: 24px; height: 24px; accent-color: var(--lapis); flex: none; }
+    .field { display: block; margin-top: 16px; }
+    .field > span { display: block; font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+    .field input, .field select {
+      width: 100%; min-height: 50px; border: 1px solid var(--line); border-radius: 12px; background: var(--page); padding: 10px 14px; font-size: 16px;
     }
+    #phone-input { font-size: 18px; direction: ltr; text-align: left; }
+    .note { font-size: 14px; color: var(--muted); margin-top: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+    .grid .full { grid-column: 1 / -1; }
+    details.more { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 6px; }
+    details.more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--lapis); }
+    #btn-start { margin-top: 22px; min-height: 56px; font-size: 18px; }
 
-    /* =====================================================
-       SPEAKER CODE CARDS, COPY BUTTONS & WELCOME BACK
-       ===================================================== */
-    .welcome-card,
-    .existing-code-card,
-    .code-highlight-card {
-      background: #f0fdfa;
-      border: 1.5px solid #99f6e4;
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 18px;
-    }
+    /* hidden legacy pieces kept for the script */
+    .existing-code-card, .code-highlight-card, .code-display-row, .divider { display: none !important; }
 
-    .existing-code-card {
-      background: #f8fafc;
-      border-color: var(--border);
-    }
+    /* ---------- Welcome back ---------- */
+    .welcome { text-align: center; padding: 34px 20px; }
+    .welcome .count { font-size: 18px; color: var(--muted); margin: 6px 0 22px; }
+    .welcome .count:empty { display: none; }
+    .welcome-actions { display: grid; gap: 10px; max-width: 360px; margin: 0 auto; }
 
-    .existing-code-title {
-      font-weight: 700;
-      font-size: 1rem;
-      margin: 0 0 10px;
-      color: var(--text);
-    }
-
-    .existing-code-row {
-      display: flex;
-      gap: 8px;
-      align-items: stretch;
-    }
-
-    .existing-code-row input {
-      flex: 1;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      direction: ltr;
-      text-align: center;
-      font-size: 1.05rem;
-    }
-
-    .existing-code-row button {
-      width: auto;
-      white-space: nowrap;
-      padding: 10px 16px;
-    }
-
-    .divider {
-      display: flex;
-      align-items: center;
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.88rem;
-      font-weight: 600;
-      margin: 18px 0;
-    }
-
-    .divider::before,
-    .divider::after {
-      content: "";
-      flex: 1;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .divider span {
-      padding: 0 12px;
-    }
-
-    .code-display-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-
-    .code-big {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 1.65rem;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      color: var(--primary);
-      direction: ltr;
-      display: inline-block;
-    }
-
-    .code-note {
-      font-size: 0.86rem;
-      color: #0f766e;
-      font-weight: 600;
-      margin: 0;
-    }
-
-    .btn-copy {
-      background: #ffffff;
-      color: var(--primary);
-      border: 1px solid #99f6e4;
-      padding: 6px 12px;
-      font-size: 0.84rem;
-      border-radius: 8px;
-    }
-
-    .btn-copy:hover:not(:disabled) {
-      background: #ccfbf1;
-    }
-
-    .btn-copy-sm {
-      padding: 3px 8px;
-      font-size: 0.78rem;
-    }
-
-    .welcome-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 16px;
-    }
-
-    .prior-count-note {
-      font-size: 0.9rem;
-      color: var(--muted);
-      margin: 8px 0 0;
-    }
-
-    /* =====================================================
-       SCREEN 1: CONSENT & METADATA FORM
-       ===================================================== */
-    .consent-box {
-      background: #f1f5f9;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-      line-height: 1.8;
-      font-size: 0.95rem;
-      margin-bottom: 16px;
-      max-height: 210px;
-      overflow-y: auto;
-    }
-
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      margin-bottom: 18px;
-      cursor: pointer;
-    }
-
-    .checkbox-row input {
-      width: 20px;
-      height: 20px;
-      accent-color: var(--primary);
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-
-    @media (max-width: 520px) {
-      .grid,
-      .welcome-actions {
-        grid-template-columns: 1fr;
-      }
-      .existing-code-row {
-        flex-direction: column;
-      }
-    }
-
-    label.field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
-
-    input[type="text"],
-    select {
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 1rem;
-      background: #fff;
-      color: var(--text);
-    }
-
-    button {
-      border: none;
-      border-radius: 10px;
-      padding: 12px 16px;
-      font-size: 0.98rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s ease;
-    }
-
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-      width: 100%;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: var(--primary-hover);
-    }
-
-    .btn-record {
-      background: var(--danger);
-      color: #fff;
-    }
-
-    .btn-record:hover:not(:disabled) {
-      background: var(--danger-hover);
-    }
-
-    .btn-stop {
-      background: #1e293b;
-      color: #fff;
-    }
-
-    .btn-secondary {
-      background: #e2e8f0;
-      color: var(--text);
-    }
-
-    .btn-secondary:hover:not(:disabled) {
-      background: #cbd5e1;
-    }
-
-    .btn-next {
-      background: var(--primary);
-      color: #fff;
-    }
-
-    .btn-next:hover:not(:disabled) {
-      background: var(--primary-hover);
-    }
-
-    .btn-end {
-      background: #fef2f2;
-      color: #b91c1c;
-      border: 1px solid #fecaca;
-      padding: 8px 16px;
-      font-size: 0.92rem;
-    }
-
-    .btn-end:hover:not(:disabled) {
-      background: #fee2e2;
-    }
-
-    .btn-retry {
-      background: #fef3c7;
-      color: #92400e;
-      border: 1px solid #f59e0b;
-      padding: 4px 10px;
-      font-size: 0.8rem;
-      border-radius: 6px;
-    }
-
-    /* =====================================================
-       SCREEN 2: CONTINUOUS RECORDING WORKSPACE
-       ===================================================== */
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .top-info {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .top-code-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .top-code-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.92rem;
-    }
-
-    .top-code-reminder {
-      font-size: 0.74rem;
-      color: var(--primary);
-    }
-
-    .count-pill {
-      background: #f0fdfa;
-      color: #0f766e;
-      border: 1px solid #99f6e4;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 0.88rem;
-      font-weight: 700;
-    }
-
-    .instruction-banner {
-      background: #f0fdfa;
-      border: 1px solid #99f6e4;
-      color: #0f766e;
-      border-radius: 10px;
-      padding: 10px 14px;
-      text-align: center;
-      font-size: 0.96rem;
-      font-weight: 700;
-      margin-bottom: 14px;
-      line-height: 1.6;
-    }
-
+    /* ---------- Recording screen ---------- */
+    .band-in { justify-content: space-between; }
+    .rec-tools { display: none; align-items: center; gap: 10px; }
+    body:has(#screen-record:not(.hidden)) .rec-tools { display: flex; }
+    body:has(#screen-record:not(.hidden)) .brand-sub { display: none; }
+    body:has(#screen-record:not(.hidden)) .band { padding-block: 12px; }
+    body:has(#screen-record:not(.hidden)) .brand { font-size: 22px; }
+    .count-pill { font-size: 15px; font-weight: 600; background: rgba(255,255,255,.12); border-radius: 999px; padding: 6px 14px; white-space: nowrap; }
+    .top-code-wrap { display: none !important; }
+    .instruction-banner { text-align: center; color: var(--muted); font-size: 15px; margin: 2px 0 14px; }
     .prompt-card {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px 18px 24px;
-      text-align: center;
-      margin-bottom: 14px;
-      min-height: 170px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
+      background: var(--page); border: 1px solid var(--line); border-radius: 22px;
+      min-height: 42vh; display: flex; align-items: center; justify-content: center;
+      padding: clamp(22px, 5vw, 44px) clamp(16px, 4vw, 40px); text-align: center;
+      box-shadow: 0 1px 0 var(--line), 0 18px 40px -28px rgba(27, 42, 122, .45);
     }
-
-    .prompt-meta {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 12px;
-    }
-
-    .meta-pill {
-      background: #e2e8f0;
-      color: #334155;
-      padding: 2px 10px;
-      border-radius: 999px;
-      font-weight: 600;
-    }
-
-    .held-badge {
-      background: #fef3c7;
-      color: #92400e;
-      border: 1px solid #fcd34d;
-      padding: 2px 10px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-    }
-
-    .attempt-badge {
-      background: #e0f2fe;
-      color: #0369a1;
-      border: 1px solid #bae6fd;
-      padding: 2px 10px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-    }
-
+    .prompt-card > div { width: 100%; }
+    #prompt-loading { color: var(--muted); font-size: 17px; }
     .prompt-text {
-      font-family: "Amiri", "Traditional Arabic", "Geeza Pro", "Noto Naskh Arabic", serif;
-      font-size: clamp(1.45rem, 4vw, 2rem);
-      line-height: 2.15;
-      font-weight: 600;
-      color: #0f172a;
-      white-space: pre-line;
-      margin-bottom: 10px;
+      font-family: var(--font-ar); font-size: clamp(26px, 6.4vw, 38px); line-height: 2.15;
+      white-space: pre-line; overflow-wrap: anywhere;
     }
+    .prompt-meta { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .genre-badge { font-size: 15px; font-weight: 700; background: var(--lapis); color: var(--page); border-radius: 999px; padding: 4px 14px; }
+    .held-badge, .attempt-badge { font-size: 13px; background: var(--lapis-soft); color: var(--lapis); border-radius: 999px; padding: 3px 12px; }
 
-    .prompt-source {
-      font-size: 0.8rem;
-      color: var(--muted);
+    .status-bar { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 18px 0 6px; color: var(--muted); font-size: 15px; text-align: center; }
+    .rec-indicator { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); flex: none; }
+    .dot.recording { background: var(--rec); animation: pulse 1.1s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .25; } }
+    #timer { font-variant-numeric: tabular-nums; color: var(--ink); font-size: 17px; }
+
+    .controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: 12px; }
+    .btn-record, .btn-stop {
+      grid-column: 2; grid-row: 1; width: 96px; height: 96px; border-radius: 50%; border: 0;
+      display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px;
+      font-weight: 700; font-size: 15px; color: #fff;
     }
+    .btn-record { background: var(--rec); box-shadow: 0 0 0 8px var(--rec-soft); }
+    .btn-record svg { width: 30px; height: 30px; }
+    .btn-stop { background: var(--ink); color: var(--bg); box-shadow: 0 0 0 8px var(--rec-soft); }
+    .btn-stop::before { content: ""; width: 20px; height: 20px; border-radius: 4px; background: var(--rec); margin-bottom: 4px; }
+    .btn-record:disabled { opacity: .35; cursor: not-allowed; }
+    .btn-stop:disabled { display: none; }
+    .controls:has(#btn-stop:enabled) .btn-record { display: none; }
+    #btn-redo { grid-column: 1; grid-row: 1; justify-self: start; }
+    #btn-next { grid-column: 3; grid-row: 1; width: auto; justify-self: end; min-width: 120px; min-height: 52px; }
+    #btn-redo.btn-secondary { width: auto; border: 0; background: none; color: var(--muted); font-weight: 500; font-size: 14px; padding: 6px; text-decoration: underline; text-underline-offset: 4px; }
+    #btn-redo:disabled { visibility: hidden; }
 
-    .prompt-source a {
-      color: var(--primary);
-      text-decoration: none;
+    .redo-box { margin-top: 18px; padding: 16px; border-radius: 16px; background: var(--lapis-soft); }
+    .redo-box-title { font-weight: 600; margin-bottom: 10px; font-size: 15px; }
+    .redo-reasons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .reason-btn { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 15px; }
+    .reason-btn.selected { background: var(--lapis); color: light-dark(#fff, #0c1124); border-color: var(--lapis); }
+    .redo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .redo-actions button { width: auto; flex: 1 1 200px; }
+
+    .upload-strip { margin-top: 18px; padding: 14px; border-radius: 14px; background: var(--rec-soft); }
+    .upload-strip-title { font-weight: 600; font-size: 14px; margin-bottom: 8px; color: var(--danger); }
+    .upload-strip-list { display: flex; flex-direction: column; gap: 6px; }
+    .upload-chip, .summary-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+    .upload-badge { font-size: 13px; border-radius: 999px; padding: 2px 10px; }
+    .status-uploading { color: var(--muted); }
+    .status-done { color: var(--ok); }
+    .status-failed { color: var(--danger); font-weight: 600; }
+    .btn-retry { min-height: 36px; border-radius: 999px; border: 1px solid var(--danger); background: none; color: var(--danger); padding: 4px 12px; font-size: 14px; }
+
+    /* ---------- Done ---------- */
+    .done-box { text-align: center; padding-top: 20px; }
+    .done-figure { font-family: var(--font-brand); font-size: 76px; line-height: 1; color: var(--lapis); margin: 10px 0 2px; }
+    .done-subtitle { color: var(--muted); margin-bottom: 6px; }
+    .done-stats { font-weight: 600; font-size: 18px; margin-bottom: 24px; }
+    .upload-summary:empty { display: none; }
+    .upload-summary { text-align: start; margin-bottom: 18px; padding: 14px; border-radius: 14px; background: var(--rec-soft); }
+    .done-actions { display: grid; gap: 10px; max-width: 380px; margin: 0 auto; }
+    #btn-download { background: none; color: var(--muted); border: 0; text-decoration: underline; text-underline-offset: 4px; font-weight: 500; min-height: 44px; }
+    #btn-download:disabled { display: none; }
+    #btn-reset { background: none; border: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; }
+
+    @media (max-width: 420px) {
+      .steps { gap: 6px; }
+      .step { font-size: 13.5px; padding: 12px 6px; }
+      .controls { grid-template-columns: 1fr auto 1fr; gap: 8px; }
+      .btn-record, .btn-stop { width: 84px; height: 84px; }
+      #btn-next { min-width: 96px; padding: 8px 12px; }
     }
-
-    .prompt-source a:hover {
-      text-decoration: underline;
-    }
-
-    .status-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      background: #f1f5f9;
-      padding: 10px 14px;
-      border-radius: 10px;
-      margin-bottom: 14px;
-      font-size: 0.9rem;
-    }
-
-    .rec-indicator {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--muted);
-      flex-shrink: 0;
-    }
-
-    .dot.recording {
-      background: var(--danger);
-      animation: pulse 1s infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.3; }
-    }
-
-    /* 4-button controls row (no listen button) */
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-
-    @media (max-width: 560px) {
-      .controls {
-        grid-template-columns: repeat(2, 1fr);
-      }
-    }
-
-    /* Inline Redo Technical Reason Box */
-    .redo-box {
-      margin-top: 14px;
-      background: #fffbeb;
-      border: 1.5px solid #fcd34d;
-      border-radius: 12px;
-      padding: 16px;
-    }
-
-    .redo-box-title {
-      font-weight: 700;
-      font-size: 0.96rem;
-      color: #92400e;
-      margin: 0 0 10px;
-    }
-
-    .redo-reasons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .reason-btn {
-      background: #ffffff;
-      color: #334155;
-      border: 1.5px solid #cbd5e1;
-      padding: 8px 14px;
-      font-size: 0.9rem;
-      border-radius: 9px;
-    }
-
-    .reason-btn.selected {
-      background: #fef3c7;
-      color: #92400e;
-      border-color: #d97706;
-    }
-
-    .redo-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    /* Live Upload Queue Strip */
-    .upload-strip {
-      margin-top: 14px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-
-    .upload-strip-title {
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-
-    .upload-strip-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .upload-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 0.8rem;
-    }
-
-    .upload-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
-
-    .status-uploading { background: #e0f2fe; color: #0369a1; }
-    .status-done { background: #dcfce7; color: #15803d; }
-    .status-failed { background: #fee2e2; color: #b91c1c; }
-
-    /* =====================================================
-       SCREEN 3: THANK-YOU & FALLBACK ZIP EXPORT
-       ===================================================== */
-    .done-box {
-      text-align: center;
-      padding: 8px 0;
-    }
-
-    .done-subtitle {
-      color: var(--muted);
-      line-height: 1.7;
-      margin-bottom: 12px;
-    }
-
-    .done-stats {
-      display: inline-block;
-      background: #f0fdfa;
-      color: #0f766e;
-      border: 1px solid #99f6e4;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 0.92rem;
-      margin-bottom: 16px;
-    }
-
-    .upload-summary {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      margin: 14px 0;
-      text-align: right;
-      max-height: 280px;
-      overflow-y: auto;
-    }
-
-    .summary-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 8px 4px;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.88rem;
-    }
-
-    .summary-item:last-child {
-      border-bottom: none;
-    }
-
-    .done-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .error-msg {
-      color: var(--danger);
-      font-size: 0.9rem;
-      margin-top: 10px;
-      text-align: center;
-    }
+    @media (prefers-reduced-motion: reduce) { .dot.recording { animation: none; } }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- =====================================================
-         SCREEN 0: WELCOME BACK (RETURNING SPEAKER)
-         ===================================================== -->
-    <section id="screen-welcome-back" class="hidden">
-      <h1>مرحباً بعودتك<span id="wb-code-heading" style="display:none"></span></h1>
+  <header class="band" id="top-band">
+    <svg class="orn" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="70"/><path d="M100 4 L127 73 L196 100 L127 127 L100 196 L73 127 L4 100 L73 73 Z"/><path d="M32 32 L100 60 L168 32 L140 100 L168 168 L100 140 L32 168 L60 100 Z"/></g></svg>
+    <div class="band-in" id="band-brand">
+      <div>
+        <div class="brand">تسميع</div>
+        <div class="brand-sub">مشروع بحثي لكشف أخطاء القراءة بالعربية الفصحى</div>
+      </div>
+      <div class="rec-tools">
+        <span class="count-pill" id="recorded-count-label">مجموع ما سجّلته: 0</span>
+        <button type="button" class="btn-end" id="btn-end">إنهاء</button>
+      </div>
+    </div>
+  </header>
 
-      <div class="welcome-card">
-        <div class="code-display-row" style="display:none">
+  <main class="container wrap">
+    <!-- Welcome back -->
+    <section id="screen-welcome-back" class="hidden">
+      <div class="card welcome">
+        <h1>مرحباً بعودتك<span id="wb-code-heading" class="hidden"></span></h1>
+        <div class="code-display-row">
           <span class="code-big" id="wb-code-big"></span>
           <button type="button" class="btn-copy" id="btn-copy-wb">نسخ الرمز</button>
         </div>
-        <p class="prior-count-note" id="wb-prior-count"></p>
-      </div>
-
-      <div class="welcome-actions">
-        <button type="button" class="btn-primary" id="btn-wb-continue">متابعة</button>
-        <button type="button" class="btn-secondary" id="btn-wb-not-me">لست أنا (تسجيل خروج)</button>
+        <p class="count" id="wb-prior-count"></p>
+        <div class="welcome-actions">
+          <button type="button" class="btn-primary" id="btn-wb-continue">متابعة القراءة</button>
+          <button type="button" class="btn-link" id="btn-wb-not-me">لست أنا (تسجيل خروج)</button>
+        </div>
       </div>
     </section>
 
-    <!-- =====================================================
-         SCREEN 1: CONSENT & ANONYMOUS SPEAKER METADATA
-         ===================================================== -->
+    <!-- Consent + phone login -->
     <section id="screen-consent">
-      <h1>جمع تسجيلات القراءة العربية الفصيحة</h1>
+      <h1>اقرأ بصوتك، وساعدنا في تعليم الآلة</h1>
+      <p class="lead">نعرض عليك نصوصًا عربية مشكولة من الشعر والنثر، تقرؤها بصوتك الطبيعي. أخطاؤك العادية مفيدة لنا، فلا تقلق منها.</p>
 
-      <!-- Returning Speaker via Existing Code -->
-      <div class="existing-code-card" style="display:none">
-        <p class="existing-code-title">لدي رمز سابق</p>
-        <div class="existing-code-row">
-          <input
-            type="text"
-            id="existing-code-input"
-            maxlength="12"
-            placeholder="K7M4P9"
-            autocomplete="off"
-            spellcheck="false"
-          />
-          <button type="button" class="btn-primary" id="btn-validate-code">تحقق ومتابعة</button>
+      <div class="steps" aria-label="طريقة المشاركة">
+        <div class="step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5h7a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4z"/><path d="M20 5h-3a3 3 0 0 0-3 3"/></svg>اقرأ النص</div>
+        <div class="step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>سجّل صوتك</div>
+        <div class="step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>انتقل للتالي</div>
+      </div>
+
+      <div class="card">
+        <div class="existing-code-card">
+          <input type="text" id="existing-code-input" />
+          <button type="button" id="btn-validate-code">تحقق</button>
+          <div class="error-msg" id="existing-code-error"></div>
         </div>
-        <div class="error-msg" id="existing-code-error" style="text-align:right; margin-top:8px;"></div>
-      </div>
 
-      
+        <h2>الموافقة على المشاركة</h2>
+        <div class="consent-box" id="consent-text">
+          أوافق بمحض إرادتي على المشاركة في هذه الدراسة البحثية بتسجيل صوتي وأنا أقرأ نصوصًا عربية مشكولة، وأعلم أن:
+          <ul>
+            <li>التسجيلات تُستخدم للبحث العلمي وتطوير تقنيات تصحيح القراءة العربية فقط.</li>
+            <li>لا يُطلب اسمي، والبريد الإلكتروني للدخول فقط ولا يُحفظ كما هو.</li>
+            <li>صوتي يُحفظ في ملفات خاصة لا يطّلع عليها إلا فريق البحث والمدققون المعتمدون.</li>
+            <li>يمكنني التوقف في أي وقت.</li>
+          </ul>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="agree-checkbox" />
+          <span>أوافق</span>
+        </label>
 
-      <!-- Editable Arabic Informed Consent Placeholder -->
-      <div class="consent-box" id="consent-text">
-        <!-- يمكنك تعديل نص الموافقة المستنيرة هنا -->
-        أوافق بمحض إرادتي على المشاركة في هذه الدراسة البحثية من خلال تسجيل صوتي أثناء قراءة مجموعة من النصوص العربية المشكولة. أُدرك أن مشاركتي مجهولة الهوية تماماً ولا تتطلب ذكر الاسم أو البريد الإلكتروني، وأنه يمكنني إنهاء الجلسة في أي وقت أشاء، وأن التسجيلات ستُرفع تلقائياً إلى قاعدة بيانات الدراسة وتُستخدم حصراً لأغراض البحث العلمي وتطوير تقنيات معالجة اللغة العربية.
-      </div>
+        <label class="field">
+          <span>البريد الإلكتروني</span>
+          <input type="email" id="phone-input" inputmode="email" autocomplete="email" placeholder="name@example.com" />
+        </label>
+        <p class="note">للدخول فقط. ادخل بنفس البريد من أي جهاز لتكمل من حيث توقفت.</p>
+        <div class="error-msg" id="phone-error"></div>
 
-      <label class="checkbox-row">
-        <input type="checkbox" id="agree-checkbox" />
-        <span>أوافق</span>
-      </label>
-
-      <!-- Prominent Auto-Generated 6-Char Speaker Code -->
-      <label class="field" style="display:block; margin:14px 0;">
-        <span>رقم الجوال (للدخول فقط)</span>
-        <input type="tel" id="phone-input" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr" style="text-align:left; width:100%; box-sizing:border-box;" />
-      </label>
-      <p class="code-note" style="margin-top:-6px;">رقم الجوال يُستخدم للدخول فقط، ولا يُحفظ كما هو ولا يُنشر. ادخل بنفس الرقم من أي جهاز لتكمل من حيث توقفت.</p>
-      <div class="error-msg" id="phone-error" style="text-align:right; margin-bottom:8px;"></div>
-
-      <div class="code-highlight-card" style="display:none">
-        <div class="code-display-row">
-          <div>
-            <div style="font-size:0.84rem; color:var(--muted); margin-bottom:2px;">رمز المتحدث (تلقائي ومجهول)</div>
-            <span class="code-big" id="speaker-code-display"></span>
-            <input type="hidden" id="speaker-code" />
-          </div>
+        <div class="code-highlight-card">
+          <span class="code-big" id="speaker-code-display"></span>
+          <input type="hidden" id="speaker-code" />
           <button type="button" class="btn-copy" id="btn-copy-consent">نسخ</button>
         </div>
-        <p class="code-note">للمتابعة من جهاز آخر ادخل بنفس رقم جوالك</p>
+
+        <details class="more">
+          <summary>معلومات اختيارية عنك</summary>
+          <div class="grid">
+            <label class="field">
+              <span>الفئة العمرية</span>
+              <select id="age-range">
+                <option value="">اختر</option>
+                <option value="18-24">18 إلى 24</option>
+                <option value="25-34">25 إلى 34</option>
+                <option value="35-44">35 إلى 44</option>
+                <option value="45-54">45 إلى 54</option>
+                <option value="55+">55 فأكثر</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>الجنس</span>
+              <select id="gender">
+                <option value="">اختر</option>
+                <option value="ذكر">ذكر</option>
+                <option value="أنثى">أنثى</option>
+              </select>
+            </label>
+            <label class="field full">
+              <span>اللهجة الأم</span>
+              <select id="dialect">
+                <option value="">اختر</option>
+                <option value="خليجية">خليجية</option>
+                <option value="نجدية">نجدية</option>
+                <option value="حجازية">حجازية</option>
+                <option value="شامية">شامية</option>
+                <option value="مصرية">مصرية</option>
+                <option value="مغاربية">مغاربية</option>
+                <option value="عراقية">عراقية</option>
+                <option value="يمنية">يمنية</option>
+                <option value="أخرى">أخرى</option>
+              </select>
+            </label>
+          </div>
+        </details>
+
+        <button type="button" class="btn-primary" id="btn-start" disabled>ابدأ القراءة</button>
       </div>
-
-      <div class="grid">
-        <label class="field">
-          <span>الفئة العمرية (اختياري)</span>
-          <select id="age-range">
-            <option value="">— اختر —</option>
-            <option value="18-24">18 - 24</option>
-            <option value="25-34">25 - 34</option>
-            <option value="35-44">35 - 44</option>
-            <option value="45-54">45 - 54</option>
-            <option value="55+">55 فأكثر</option>
-          </select>
-        </label>
-
-        <label class="field">
-          <span>الجنس (اختياري)</span>
-          <select id="gender">
-            <option value="">— اختر —</option>
-            <option value="ذكر">ذكر</option>
-            <option value="أنثى">أنثى</option>
-          </select>
-        </label>
-
-        <label class="field" style="grid-column: 1 / -1;">
-          <span>اللهجة الأم (اختياري)</span>
-          <select id="dialect">
-            <option value="">— اختر —</option>
-            <option value="خليجية">خليجية</option>
-            <option value="نجدية">نجدية</option>
-            <option value="حجازية">حجازية</option>
-            <option value="شامية">شامية</option>
-            <option value="مصرية">مصرية</option>
-            <option value="مغاربية">مغاربية</option>
-            <option value="عراقية">عراقية</option>
-            <option value="يمنية">يمنية</option>
-            <option value="أخرى">أخرى</option>
-          </select>
-        </label>
-      </div>
-
-      <button type="button" class="btn-primary" id="btn-start" disabled>بدء التسجيل</button>
     </section>
 
-    <!-- =====================================================
-         SCREEN 2: CONTINUOUS RECORDING WORKSPACE
-         ===================================================== -->
+    <!-- Recording -->
     <section id="screen-record" class="hidden">
-      <div class="top-bar">
-        <div class="top-info">
-          <div class="top-code-wrap" style="display:none">
-            <div class="top-code-row">
-              <span>الرمز: <strong id="display-code" dir="ltr"></strong></span>
-              <button type="button" class="btn-copy btn-copy-sm" id="btn-copy-top">نسخ</button>
-            </div>
-            <span class="top-code-reminder">للمتابعة من جهاز آخر ادخل بنفس رقم جوالك</span>
-          </div>
-          <span class="count-pill" id="recorded-count-label">تم تسجيل: 0</span>
-        </div>
-        <button type="button" class="btn-end" id="btn-end">إنهاء</button>
+      <div class="top-code-wrap">
+        <strong id="display-code"></strong>
+        <button type="button" class="btn-copy" id="btn-copy-top">نسخ</button>
       </div>
+      <p class="instruction-banner">اقرأ النص بصوتك الطبيعي ولا تقلق من الأخطاء، فهي مفيدة لنا.</p>
 
-      <!-- Natural Reading Instruction Banner -->
-      <div class="instruction-banner">
-        اقرأ النص بصوتك الطبيعي ولا تقلق من الأخطاء، فهي مفيدة لنا.
-      </div>
-
-      <!-- Prompt Card (Loading / Error / Content) -->
       <div class="prompt-card">
-        <div id="prompt-loading" style="color:var(--primary); font-weight:600;">
-          جاري تحميل النص التالي...
-        </div>
+        <div id="prompt-loading">جاري تحميل النص...</div>
         <div id="prompt-error" class="hidden">
-          <p id="prompt-error-text" class="error-msg" style="margin-top:0; margin-bottom:12px;"></p>
-          <button type="button" class="btn-primary" id="btn-retry-fetch" style="width:auto; padding:8px 18px;">
-            إعادة المحاولة
-          </button>
+          <p id="prompt-error-text" class="error-msg" style="margin:0 0 12px;"></p>
+          <button type="button" class="btn-primary" id="btn-retry-fetch" style="width:auto;">إعادة المحاولة</button>
         </div>
         <div id="prompt-content" class="hidden">
           <div class="prompt-meta hidden" id="prompt-meta"></div>
@@ -829,7 +344,6 @@
         </div>
       </div>
 
-      <!-- Live Recorder Status & Timer -->
       <div class="status-bar">
         <div class="rec-indicator">
           <span class="dot" id="rec-dot"></span>
@@ -838,74 +352,51 @@
         <strong id="timer" dir="ltr">00:00</strong>
       </div>
 
-      <!-- Controls: Record / Stop / Technical Redo / Next (NO Listen Button) -->
       <div class="controls">
-        <button type="button" class="btn-record" id="btn-record" disabled>تسجيل</button>
+        <button type="button" class="btn-secondary" id="btn-redo" disabled>مشكلة تقنية؟ أعد</button>
+        <button type="button" class="btn-record" id="btn-record" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>تسجيل</button>
         <button type="button" class="btn-stop" id="btn-stop" disabled>إيقاف</button>
-        <button type="button" class="btn-secondary" id="btn-redo" disabled>إعادة (مشكلة تقنية)</button>
         <button type="button" class="btn-next" id="btn-next" disabled>التالي</button>
       </div>
 
-      <!-- Inline Technical-Problem Redo Panel -->
       <div id="redo-panel" class="redo-box hidden">
-        <p class="redo-box-title">ما المشكلة التقنية التي حدثت؟ (ستُحفظ المحاولة السابقة ولن تُحذف)</p>
+        <p class="redo-box-title">ما المشكلة التقنية؟ المحاولة السابقة تُحفظ ولا تُحذف.</p>
         <div class="redo-reasons" id="redo-reasons">
           <button type="button" class="reason-btn" data-reason="ضوضاء">ضوضاء</button>
           <button type="button" class="reason-btn" data-reason="انقطع التسجيل">انقطع التسجيل</button>
           <button type="button" class="reason-btn" data-reason="مشكلة في الميكروفون">مشكلة في الميكروفون</button>
         </div>
         <div class="redo-actions">
-          <button type="button" class="btn-primary" id="btn-redo-confirm" style="width:auto;" disabled>
-            حفظ المحاولة السابقة وإعادة التسجيل
-          </button>
+          <button type="button" class="btn-primary" id="btn-redo-confirm" disabled>أعد التسجيل</button>
           <button type="button" class="btn-secondary" id="btn-redo-cancel">إلغاء</button>
         </div>
       </div>
 
       <div class="error-msg" id="error-msg"></div>
 
-      <!-- Live Background Upload Status Strip -->
       <div id="upload-strip" class="upload-strip hidden">
         <div class="upload-strip-title">تعذّر رفع بعض التسجيلات، اضغط إعادة المحاولة:</div>
         <div class="upload-strip-list" id="upload-strip-list"></div>
       </div>
     </section>
 
-    <!-- =====================================================
-         SCREEN 3: THANK-YOU & FALLBACK ZIP EXPORT
-         ===================================================== -->
+    <!-- Done -->
     <section id="screen-done" class="hidden done-box">
-      <h2 id="done-title">شكراً لمشاركتك!</h2>
+      <h1 id="done-title">شكراً لمشاركتك!</h1>
       <p class="done-subtitle" id="done-subtitle"></p>
       <div class="done-stats" id="done-stats"></div>
-
-      <div class="code-highlight-card" style="text-align:right; display:none;">
-        <div class="code-display-row">
-          <div>
-            <div style="font-size:0.82rem; color:var(--muted);">رمز المتحدث الخاص بك</div>
-            <span class="code-big" id="done-code-big"></span>
-          </div>
-          <button type="button" class="btn-copy" id="btn-copy-done">نسخ الرمز</button>
-        </div>
-        <p class="code-note">للمتابعة من جهاز آخر ادخل بنفس رقم جوالك</p>
+      <div class="code-highlight-card">
+        <span class="code-big" id="done-code-big"></span>
+        <button type="button" class="btn-copy" id="btn-copy-done">نسخ الرمز</button>
       </div>
-
       <div class="upload-summary" id="upload-summary"></div>
-
       <div class="done-actions">
-        <button type="button" class="btn-primary" id="btn-download">
-          تنزيل نسخة احتياطية (ZIP)
-        </button>
-        <button type="button" class="btn-secondary" id="btn-continue-recording">
-          متابعة التسجيل
-        </button>
-        <button type="button" class="btn-end" id="btn-reset" style="width:100%; padding:12px 16px;">
-          لست أنا / تسجيل خروج
-        </button>
+        <button type="button" class="btn-primary" id="btn-continue-recording">متابعة القراءة</button>
+        <button type="button" class="btn-secondary" id="btn-download">تنزيل نسخة احتياطية</button>
+        <button type="button" class="btn-link" id="btn-reset">لست أنا (تسجيل خروج)</button>
       </div>
     </section>
-  </div>
-
+  </main>
   <script>
     // =========================================================
     // 1. CONFIGURATION
@@ -1199,6 +690,11 @@
     let legacySpeakerCode = "";
     let lastTrackSettings = {};
 
+    function normalizeEmailClient(raw) {
+      const s = String(raw || "").trim().toLowerCase().replace(/\s/g, "");
+      return /^[^@]+@[^@]+\.[^@]+$/.test(s) ? s : "";
+    }
+
     function normalizePhoneClient(raw) {
       let s = String(raw || "").replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
         .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
@@ -1391,9 +887,9 @@
     $("btn-start").addEventListener("click", async () => {
       const errEl = $("phone-error");
       errEl.textContent = "";
-      const phone = normalizePhoneClient($("phone-input").value);
-      if (!phone) {
-        errEl.textContent = "يرجى إدخال رقم جوال صحيح (مثل 05XXXXXXXX).";
+      const email = normalizeEmailClient($("phone-input").value);
+      if (!email) {
+        errEl.textContent = "يرجى إدخال بريد إلكتروني صحيح.";
         return;
       }
       const btn = $("btn-start");
@@ -1402,7 +898,7 @@
       btn.textContent = "جاري الدخول...";
       try {
         const data = await speakerLoginOnServer({
-          phone: "+" + phone,
+          email: email,
           consent: true,
           age: $("age-range").value,
           gender: $("gender").value,
@@ -1444,6 +940,10 @@
       }
     }
 
+    function escapeHtmlLite(v) {
+      return String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
     function renderPromptContent() {
       if (!currentText) return;
       const heldHtml = currentIsHeld ? `<span class="held-badge">تم استعادة النص الحالي</span>` : "";
@@ -1451,7 +951,9 @@
         ? `<span class="attempt-badge">المحاولة ${attemptNo} — تم حفظ المحاولة السابقة</span>`
         : "";
 
-      const badgesHtml = `${heldHtml}${attemptHtml}`.trim();
+      const g = String(currentText.genre || "").trim();
+      const genreHtml = g ? `<span class="genre-badge">نوع النص: ${escapeHtmlLite(g)}</span>` : "";
+      const badgesHtml = `${genreHtml}${heldHtml}${attemptHtml}`.trim();
       $("prompt-meta").innerHTML = badgesHtml;
       $("prompt-meta").classList.toggle("hidden", !badgesHtml);
       $("sentence-text").textContent = currentText.text || "";
@@ -2024,12 +1526,12 @@
       if (reason === "all_done") {
         $("done-title").textContent = "أحسنت! اكتملت جميع النصوص المتاحة";
         $("done-subtitle").textContent =
-          "لقد أتممت قراءة جميع النصوص المتاحة لك في قاعدة البيانات. شكراً جزيلاً لمساهمتك القيّمة في إثراء البحث العلمي العربي.";
+          "قرأت كل النصوص المتاحة لك حاليًا. شكرًا لمساهمتك.";
         $("btn-continue-recording").classList.add("hidden");
       } else {
         $("done-title").textContent = "شكراً لمشاركتك!";
         $("done-subtitle").textContent =
-          "تم إنهاء الجلسة بنجاح. يتم إرسال جميع محاولاتك تلقائياً إلى السحابة مع حفظ نسخة احتياطية محلياً.";
+          "انتهت الجلسة، وتسجيلاتك تُرفع تلقائيًا. يمكنك العودة والإكمال متى شئت.";
         $("btn-continue-recording").classList.remove("hidden");
       }
 
