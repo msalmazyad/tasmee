@@ -98,8 +98,9 @@
     .note { font-size: 14px; color: var(--muted); margin-top: 6px; }
     .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
     .grid .full { grid-column: 1 / -1; }
-    details.more { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 6px; }
-    details.more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--lapis); }
+    .more { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+    .more h3 { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+    .checkbox-row a { color: var(--lapis); font-weight: 700; text-underline-offset: 4px; }
     #btn-start { margin-top: 22px; min-height: 56px; font-size: 18px; }
 
     /* hidden legacy pieces kept for the script */
@@ -254,17 +255,11 @@
 
         <h2>الموافقة على المشاركة</h2>
         <div class="consent-box" id="consent-text">
-          أوافق بمحض إرادتي على المشاركة في هذه الدراسة البحثية بتسجيل صوتي وأنا أقرأ نصوصًا عربية مشكولة، وأعلم أن:
-          <ul>
-            <li>التسجيلات تُستخدم للبحث العلمي وتطوير تقنيات تصحيح القراءة العربية فقط.</li>
-            <li>لا يُطلب اسمي، والبريد الإلكتروني للدخول فقط ولا يُحفظ كما هو.</li>
-            <li>صوتي يُحفظ في ملفات خاصة لا يطّلع عليها إلا فريق البحث والمدققون المعتمدون.</li>
-            <li>يمكنني التوقف في أي وقت.</li>
-          </ul>
+          <p>قد تُنشر تسجيلاتك ضمن قاعدة بيانات بحثية مفتوحة يطّلع عليها الجميع، بدون اسمك أو بريدك.</p>
         </div>
         <label class="checkbox-row">
           <input type="checkbox" id="agree-checkbox" />
-          <span>أوافق</span>
+          <span>أوافق على <a href="terms.html" target="_blank" rel="noopener">شروط المشاركة</a></span>
         </label>
 
         <label class="field">
@@ -280,8 +275,8 @@
           <button type="button" class="btn-copy" id="btn-copy-consent">نسخ</button>
         </div>
 
-        <details class="more">
-          <summary>معلومات اختيارية عنك</summary>
+        <div class="more">
+          <h3>معلومات اختيارية عنك</h3>
           <div class="grid">
             <label class="field">
               <span>الفئة العمرية</span>
@@ -318,7 +313,7 @@
               </select>
             </label>
           </div>
-        </details>
+        </div>
 
         <button type="button" class="btn-primary" id="btn-start" disabled>ابدأ القراءة</button>
       </div>
