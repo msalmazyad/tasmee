@@ -587,7 +587,8 @@
             gender: parsed.gender || "",
             dialect: parsed.dialect || "",
             consented: true,
-            phone_linked: parsed.phone_linked === true
+            phone_linked: parsed.phone_linked === true,
+            terms_version: parsed.terms_version || ""
           };
         }
       } catch (err) {
@@ -596,6 +597,8 @@
       return null;
     }
 
+    const TERMS_VERSION = "2026-12-26";
+
     function saveStoredProfile(profile) {
       speakerProfile = {
         speaker_code: String(profile.speaker_code || "").trim().toUpperCase(),
@@ -603,7 +606,8 @@
         gender: profile.gender || "",
         dialect: profile.dialect || "",
         consented: true,
-        phone_linked: Boolean(profile.phone_linked)
+        phone_linked: Boolean(profile.phone_linked),
+        terms_version: TERMS_VERSION
       };
       try {
         localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(speakerProfile));
@@ -788,7 +792,7 @@
 
     function initApp() {
       const stored = loadStoredProfile();
-      if (stored && !stored.phone_linked) {
+      if (stored && (!stored.phone_linked || stored.terms_version !== TERMS_VERSION)) {
         legacySpeakerCode = stored.speaker_code || "";
         speakerProfile = null;
         if (stored.age) $("age-range").value = stored.age;
@@ -1280,6 +1284,7 @@
         age: speakerProfile.age || "",
         gender: speakerProfile.gender || "",
         dialect: speakerProfile.dialect || "",
+        terms_version: TERMS_VERSION,
         mime: mimeType,
         meta: Object.assign(getDeviceMeta(), {
           audio_mime: mimeType,
@@ -1316,6 +1321,7 @@
         const mimeType = record.mime || (record.blob && record.blob.type) || "audio/webm";
         const payload = {
           upload_id: record.upload_id || "",
+          terms_version: record.terms_version || "",
           speaker_code: record.speaker_code,
           text_id: record.text_id,
           era: record.era,
